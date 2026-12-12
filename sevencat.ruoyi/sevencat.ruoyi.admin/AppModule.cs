@@ -5,6 +5,7 @@ using Hangfire.MemoryStorage;
 using Microsoft.Extensions.FileProviders;
 using Scalar.AspNetCore;
 using sevencat.ruoyi.config.impl;
+using sevencat.ruoyi.ioc;
 using sevencat.ruoyi.sys.log;
 using sevencat.ruoyi.web;
 
@@ -48,6 +49,9 @@ public static class AppModule
 		services.AddHttpContextAccessor();
 
 		services.AddOpenApi();
+		// AddOpenApi 以文档名为键按实现类型登记 OpenApiDocumentService/OpenApiSchemaService，
+		// SharpBoot 无法构造这类注册，这里改写成带键工厂（详见 KeyedTypeRegistrationBridge 的注释）
+		services.BridgeKeyedImplementationTypes();
 
 		// 跨域处理：默认允许任意来源（可按需改成指定域名）
 		services.AddCors(options =>

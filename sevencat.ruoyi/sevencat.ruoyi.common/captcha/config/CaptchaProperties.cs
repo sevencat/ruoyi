@@ -5,6 +5,6 @@ namespace sevencat.ruoyi.common.captcha.config;
 [Component]
 public class CaptchaProperties
 {
-	[Value("${captcha:enabled}")]
+	[Value("${captcha.enabled}")]
 	public bool Enabled { get; set; }
 }

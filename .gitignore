@@ -4,3 +4,5 @@ bin
 .env
 *.user
 bak
+pnpm-lock.yaml
+package-lock.json

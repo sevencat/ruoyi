@@ -20,40 +20,40 @@ public class MyOssConfig
 	
 
 	//1-本地，2-minio
-	[Value("${oss:osstype}")]
+	[Value("${oss.osstype}")]
 	public int OssType { get; set; }
 
-	[Value("${oss:endpoint}")]
+	[Value("${oss.endpoint}")]
 	public string EndPoint { get; set; }
 
 	/// <summary>
 	/// 对象的对外访问地址前缀（可带路径前缀，如 http://127.0.0.1:7050/api/minio）
 	/// </summary>
-	[Value("${oss:url}")]
+	[Value("${oss.url}")]
 	public string Url { get; set; }
 
 	/// <summary>
 	/// 桶名
 	/// </summary>
-	[Value("${oss:bucket}")]
+	[Value("${oss.bucket}")]
 	public string Bucket { get; set; }
 
 	/// <summary>
 	/// 本地存储根目录（仅本地文件实现使用），未配置时为 <c>{程序目录}/minio-data</c>
 	/// </summary>
-	[Value("${oss:root}")]
+	[Value("${oss.root}")]
 	public string Root { get; set; }
 
-	[Value("${oss:isssl}")]
+	[Value("${oss.isssl}")]
 	public bool IsSsl { get; set; }
 
-	[Value("${oss:realip}")]
+	[Value("${oss.realip}")]
 	public string RealIp { get; set; }
 
-	[Value("${oss:user}")]
+	[Value("${oss.user}")]
 	public string User { get; set; }
 
-	[Value("${oss:pwd}")]
+	[Value("${oss.pwd}")]
 	public string Pwd { get; set; }
 
 	/// <summary>
