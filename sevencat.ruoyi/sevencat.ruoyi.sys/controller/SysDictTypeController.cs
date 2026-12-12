@@ -34,11 +34,11 @@ public class SysDictTypeController(
 	/// <returns>字典类型分页结果</returns>
 	[SaCheckPermission("system:dict:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysDictTypeVo>>> List([FromQuery] SysDictTypeBo dictType,
+	public async Task<R<PageResult<SysDictTypeVo>>> List([FromQuery] SysDictTypeBo dictType,
 		[FromQuery] PageQuery2 pageQuery)
 	{
 		var itemlst = await dictTypeService.SelectPageDictTypeList(dictType, pageQuery);
-		return itemlst.ToCommonResult();
+		return itemlst.ToR();
 	}
 
 	/// <summary>
@@ -61,9 +61,9 @@ public class SysDictTypeController(
 	/// <returns>字典类型详情</returns>
 	[SaCheckPermission("system:dict:query")]
 	[HttpGet("{dictId:long}")]
-	public async Task<CommonResult<SysDictTypeVo>> GetInfo([FromRoute] long dictId)
+	public async Task<R<SysDictTypeVo>> GetInfo([FromRoute] long dictId)
 	{
-		return (await dictTypeService.SelectDictTypeById(dictId)).ToCommonResult();
+		return (await dictTypeService.SelectDictTypeById(dictId)).ToR();
 	}
 
 	/// <summary>
@@ -75,15 +75,15 @@ public class SysDictTypeController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:dict:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] SysDictTypeBo dict)
+	public async Task<R> Add([FromBody] SysDictTypeBo dict)
 	{
 		if (!await dictTypeService.CheckDictTypeUnique(dict))
 		{
-			return CommonResult.Fail($"新增字典'{dict.DictName}'失败，字典类型已存在");
+			return R.Fail($"新增字典'{dict.DictName}'失败，字典类型已存在");
 		}
 
 		await dictTypeService.InsertDictType(dict);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -95,15 +95,15 @@ public class SysDictTypeController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:dict:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] SysDictTypeBo dict)
+	public async Task<R> Edit([FromBody] SysDictTypeBo dict)
 	{
 		if (!await dictTypeService.CheckDictTypeUnique(dict))
 		{
-			return CommonResult.Fail($"修改字典'{dict.DictName}'失败，字典类型已存在");
+			return R.Fail($"修改字典'{dict.DictName}'失败，字典类型已存在");
 		}
 
 		await dictTypeService.UpdateDictType(dict);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -116,10 +116,10 @@ public class SysDictTypeController(
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("system:dict:remove")]
 	[HttpDelete("{dictIds}")]
-	public async Task<CommonResult> Remove([FromRoute] string dictIds)
+	public async Task<R> Remove([FromRoute] string dictIds)
 	{
 		await dictTypeService.DeleteDictTypeByIds(ParseLongList(dictIds));
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -130,10 +130,10 @@ public class SysDictTypeController(
 	// Java 原注解 @Lock4j：C# 端无分布式锁设施，未实现
 	[SaCheckPermission("system:dict:remove")]
 	[HttpDelete("refreshCache")]
-	public async Task<CommonResult> RefreshCache()
+	public async Task<R> RefreshCache()
 	{
 		await dictTypeService.ResetDictCache();
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -141,9 +141,9 @@ public class SysDictTypeController(
 	/// </summary>
 	/// <returns>字典类型列表</returns>
 	[HttpGet("optionselect")]
-	public async Task<CommonResult<List<SysDictTypeVo>>> Optionselect()
+	public async Task<R<List<SysDictTypeVo>>> Optionselect()
 	{
-		return (await dictTypeService.SelectDictTypeAll()).ToCommonResult();
+		return (await dictTypeService.SelectDictTypeAll()).ToR();
 	}
 
 	/// <summary>

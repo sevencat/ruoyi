@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using sevencat.common;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.entity;
@@ -36,11 +36,11 @@ public class SysDictDataController(
 	/// <returns>字典数据分页结果</returns>
 	[SaCheckPermission("system:dict:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysDictDataVo>>> List([FromQuery] SysDictDataBo dictData,
+	public async Task<R<PageResult<SysDictDataVo>>> List([FromQuery] SysDictDataBo dictData,
 		[FromQuery] PageQuery2 pageQuery)
 	{
 		var itemlst = await dictDataService.SelectPageDictDataList(dictData, pageQuery);
-		return itemlst.ToCommonResult();
+		return itemlst.ToR();
 	}
 
 	/// <summary>
@@ -65,9 +65,9 @@ public class SysDictDataController(
 	/// <returns>字典数据详情</returns>
 	[SaCheckPermission("system:dict:query")]
 	[HttpGet("{dictCode:long}")]
-	public async Task<CommonResult<SysDictDataVo>> GetInfo([FromRoute] long dictCode)
+	public async Task<R<SysDictDataVo>> GetInfo([FromRoute] long dictCode)
 	{
-		return (await dictDataService.SelectDictDataById(dictCode)).ToCommonResult();
+		return (await dictDataService.SelectDictDataById(dictCode)).ToR();
 	}
 
 	/// <summary>
@@ -77,11 +77,11 @@ public class SysDictDataController(
 	/// <returns>字典数据列表</returns>
 	[HttpGet("type/{dictType}")]
 	[Log("字典数据", BusinessTypeEnum.Insert)]
-	public async Task<CommonResult<List<SysDictDataVo>>> DictType([FromRoute] string dictType)
+	public async Task<R<List<SysDictDataVo>>> DictType([FromRoute] string dictType)
 	{
 		var data = await dictTypeService.SelectDictDataByType(dictType);
 		// Java 用 ObjectUtil.isNull 兜底为空列表，这里统一收敛
-		return (data ?? new List<SysDictDataVo>()).ToCommonResult();
+		return (data ?? new List<SysDictDataVo>()).ToR();
 	}
 
 	/// <summary>
@@ -93,15 +93,15 @@ public class SysDictDataController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:dict:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] SysDictDataBo dict)
+	public async Task<R> Add([FromBody] SysDictDataBo dict)
 	{
 		if (!await dictDataService.CheckDictDataUnique(dict))
 		{
-			return CommonResult.Fail($"新增字典数据'{dict.DictValue}'失败，字典键值已存在");
+			return R.Fail($"新增字典数据'{dict.DictValue}'失败，字典键值已存在");
 		}
 
 		await dictDataService.InsertDictData(dict);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -113,15 +113,15 @@ public class SysDictDataController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:dict:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] SysDictDataBo dict)
+	public async Task<R> Edit([FromBody] SysDictDataBo dict)
 	{
 		if (!await dictDataService.CheckDictDataUnique(dict))
 		{
-			return CommonResult.Fail($"修改字典数据'{dict.DictValue}'失败，字典键值已存在");
+			return R.Fail($"修改字典数据'{dict.DictValue}'失败，字典键值已存在");
 		}
 
 		await dictDataService.UpdateDictData(dict);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -134,10 +134,10 @@ public class SysDictDataController(
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("system:dict:remove")]
 	[HttpDelete("{dictCodes}")]
-	public async Task<CommonResult> Remove([FromRoute] string dictCodes)
+	public async Task<R> Remove([FromRoute] string dictCodes)
 	{
 		await dictDataService.DeleteDictDataByIds(ParseLongList(dictCodes));
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>

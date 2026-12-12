@@ -1,4 +1,4 @@
-using Autofac.Annotation;
+using SharpBoot.Attributes;
 using FreeRedis;
 using sevencat.common;
 using sevencat.ruoyi.common.constant;

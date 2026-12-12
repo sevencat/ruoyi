@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.captcha.config;
 using sevencat.ruoyi.common.constant;
@@ -20,11 +20,11 @@ public class AuthController(
 	public record CaptchaVo(bool CaptchaEnabled, string Uuid, string Img);
 
 	[HttpGet("code")]
-	public async Task<CommonResult<CaptchaVo>> Code()
+	public async Task<R<CaptchaVo>> Code()
 	{
 		if (!captchaProperties.Enabled)
 		{
-			return CommonResult.Success(new CaptchaVo(false, null, null));
+			return R.Success(new CaptchaVo(false, null, null));
 		}
 
 		var uuid = Guid.NewGuid().ToString("N");
@@ -34,24 +34,24 @@ public class AuthController(
 			options => options.SetDuration(TimeSpan.FromMinutes(2)));
 		var result = slc.Generate(code);
 		//这里要加进cache
-		return CommonResult.Success(new CaptchaVo(true, uuid, Convert.ToBase64String(result)));
+		return R.Success(new CaptchaVo(true, uuid, Convert.ToBase64String(result)));
 	}
 
 
 	[HttpPost("login")]
-	public async Task<CommonResult<LoginVo>> Login([FromBody] LoginBody req)
+	public async Task<R<LoginVo>> Login([FromBody] LoginBody req)
 	{
 		var rsp = await loginService.login(req);
-		return rsp.ToCommonResult();
+		return rsp.ToR();
 	}
 
 	/**
      * 退出登录
      */
 	[HttpPost("logout")]
-	public async Task<CommonResult> logout()
+	public async Task<R> logout()
 	{
 		await loginService.Logout();
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 }

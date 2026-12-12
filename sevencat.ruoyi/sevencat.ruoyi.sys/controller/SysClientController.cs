@@ -35,10 +35,10 @@ public class SysClientController(
 	/// <returns>客户端分页数据</returns>
 	[SaCheckPermission("system:client:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysClientVo>>> List([FromQuery] SysClientBo client,
+	public async Task<R<PageResult<SysClientVo>>> List([FromQuery] SysClientBo client,
 		[FromQuery] PageQuery2 pageQuery)
 	{
-		return (await clientService.SelectPageClientList(client, pageQuery)).ToCommonResult();
+		return (await clientService.SelectPageClientList(client, pageQuery)).ToR();
 	}
 
 	/// <summary>
@@ -63,9 +63,9 @@ public class SysClientController(
 	/// <returns>客户端详情</returns>
 	[SaCheckPermission("system:client:query")]
 	[HttpGet("{id:long}")]
-	public async Task<CommonResult<SysClientVo>> GetInfo([FromRoute] long id)
+	public async Task<R<SysClientVo>> GetInfo([FromRoute] long id)
 	{
-		return (await clientService.QueryById(id)).ToCommonResult();
+		return (await clientService.QueryById(id)).ToR();
 	}
 
 	/// <summary>
@@ -77,11 +77,11 @@ public class SysClientController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:client:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] SysClientBo client)
+	public async Task<R> Add([FromBody] SysClientBo client)
 	{
 		if (!await clientService.CheckClientKeyUnique(client))
 		{
-			return CommonResult.Fail($"新增客户端'{client.ClientKey}'失败，客户端key已存在");
+			return R.Fail($"新增客户端'{client.ClientKey}'失败，客户端key已存在");
 		}
 
 		return ToAjax(await clientService.InsertByBo(client));
@@ -96,11 +96,11 @@ public class SysClientController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:client:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] SysClientBo client)
+	public async Task<R> Edit([FromBody] SysClientBo client)
 	{
 		if (!await clientService.CheckClientKeyUnique(client))
 		{
-			return CommonResult.Fail($"修改客户端'{client.ClientKey}'失败，客户端key已存在");
+			return R.Fail($"修改客户端'{client.ClientKey}'失败，客户端key已存在");
 		}
 
 		return ToAjax(await clientService.UpdateByBo(client));
@@ -114,7 +114,7 @@ public class SysClientController(
 	[Log("客户端管理", BusinessTypeEnum.Update)]
 	[SaCheckPermission("system:client:edit")]
 	[HttpPut("changeStatus")]
-	public async Task<CommonResult> ChangeStatus([FromBody] SysClientBo client)
+	public async Task<R> ChangeStatus([FromBody] SysClientBo client)
 	{
 		return ToAjax(await clientService.UpdateClientStatus(client.ClientId, client.Status));
 	}
@@ -129,7 +129,7 @@ public class SysClientController(
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("system:client:remove")]
 	[HttpDelete("{ids}")]
-	public async Task<CommonResult> Remove([FromRoute] string ids)
+	public async Task<R> Remove([FromRoute] string ids)
 	{
 		return ToAjax(await clientService.DeleteWithValidByIds(ParseLongList(ids), true));
 	}
@@ -139,9 +139,9 @@ public class SysClientController(
 	/// </summary>
 	/// <param name="flag">是否成功</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(bool flag)
+	private static R ToAjax(bool flag)
 	{
-		return CommonResult.CreateDbUpdate(flag ? 1 : 0);
+		return R.CreateDbUpdate(flag ? 1 : 0);
 	}
 
 	/// <summary>
@@ -149,9 +149,9 @@ public class SysClientController(
 	/// </summary>
 	/// <param name="rows">影响行数</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(int rows)
+	private static R ToAjax(int rows)
 	{
-		return CommonResult.CreateDbUpdate(rows);
+		return R.CreateDbUpdate(rows);
 	}
 
 	/// <summary>

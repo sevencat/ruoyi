@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Autofac.Util;
 using Microsoft.AspNetCore.Mvc.Filters;
 using sevencat.ruoyi.common.enums;
 

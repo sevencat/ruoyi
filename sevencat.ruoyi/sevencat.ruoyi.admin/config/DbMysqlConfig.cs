@@ -1,5 +1,4 @@
-﻿using Autofac.Annotation;
-using Autofac.Annotation.Condition;
+using SharpBoot.Attributes;
 using FreeSql;
 using MySqlConnector;
 using sevencat.common;
@@ -7,13 +6,13 @@ using sevencat.ruoyi.common.db.util;
 
 namespace sevencat.ruoyi.config;
 
-[AutoConfiguration]
+[Configuration]
 public class DbMysqlConfig
 {
 	private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
 
 	[Bean]
-	[ConditionalOnProperty("db:type", "mysql")]
+	[ConditionalOnProperty("db:type", HavingValue = "mysql")]
 	public IFreeSql CreateMysql(IConfiguration cfg)
 	{
 		var dburl = cfg.GetValue<string>("db:url");

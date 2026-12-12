@@ -1,5 +1,5 @@
-﻿using System.Text.Json;
-using Autofac.Annotation;
+using System.Text.Json;
+using SharpBoot.Attributes;
 using FreeRedis;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -9,7 +9,7 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace sevencat.ruoyi.config;
 
-[AutoConfiguration]
+[Configuration]
 public class CacheConfig
 {
 	[Bean]

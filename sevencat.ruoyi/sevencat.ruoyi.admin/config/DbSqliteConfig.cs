@@ -1,6 +1,5 @@
-﻿using System.Data.SQLite;
-using Autofac.Annotation;
-using Autofac.Annotation.Condition;
+using System.Data.SQLite;
+using SharpBoot.Attributes;
 using sevencat.common;
 using sevencat.ruoyi.common.db.util;
 
@@ -12,7 +11,7 @@ public class DbSqliteConfig
 
 	//一个是长名字，一个是短名字
 	[Bean]
-	[ConditionalOnProperty("db:type", "sqlite")]
+	[ConditionalOnProperty("db:type", HavingValue = "sqlite")]
 	public IFreeSql CreateSqliteDb(IConfiguration cfg)
 	{
 		var dbfn = cfg.GetValue<string>("db:fullfn");

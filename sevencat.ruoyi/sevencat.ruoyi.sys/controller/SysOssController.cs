@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using sevencat.common;
@@ -34,10 +34,10 @@ public class SysOssController(SysOssService ossService)
 	/// <returns>OSS 分页数据</returns>
 	[SaCheckPermission("system:oss:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysOssVo>>> List([FromQuery] SysOssBo bo,
+	public async Task<R<PageResult<SysOssVo>>> List([FromQuery] SysOssBo bo,
 		[FromQuery] PageQuery2 pageQuery)
 	{
-		return (await ossService.SelectPageOssList(bo, pageQuery)).ToCommonResult();
+		return (await ossService.SelectPageOssList(bo, pageQuery)).ToR();
 	}
 
 	/// <summary>
@@ -49,9 +49,9 @@ public class SysOssController(SysOssService ossService)
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("system:oss:query")]
 	[HttpGet("listByIds/{ossIds}")]
-	public async Task<CommonResult<List<SysOssVo>>> ListByIds([FromRoute] string ossIds)
+	public async Task<R<List<SysOssVo>>> ListByIds([FromRoute] string ossIds)
 	{
-		return (await ossService.ListByIds(ParseLongList(ossIds))).ToCommonResult();
+		return (await ossService.ListByIds(ParseLongList(ossIds))).ToR();
 	}
 
 	/// <summary>
@@ -63,10 +63,10 @@ public class SysOssController(SysOssService ossService)
 	[Log("OSS对象存储", BusinessTypeEnum.Insert)]
 	[SaCheckPermission("system:oss:upload")]
 	[HttpPost("upload")]
-	public async Task<CommonResult<SysOssUploadVo>> Upload([FromForm] IFormFile file, [FromForm] string ossExt)
+	public async Task<R<SysOssUploadVo>> Upload([FromForm] IFormFile file, [FromForm] string ossExt)
 	{
 		var oss = await ossService.Upload(file, ParseOssExt(ossExt));
-		return new SysOssUploadVo(oss.Url, oss.OriginalName, oss.OssId?.ToString()).ToCommonResult();
+		return new SysOssUploadVo(oss.Url, oss.OriginalName, oss.OssId?.ToString()).ToR();
 	}
 
 	/// <summary>
@@ -99,7 +99,7 @@ public class SysOssController(SysOssService ossService)
 	[Log("OSS对象存储", BusinessTypeEnum.Delete)]
 	[SaCheckPermission("system:oss:remove")]
 	[HttpDelete("{ossIds}")]
-	public async Task<CommonResult> Remove([FromRoute] string ossIds)
+	public async Task<R> Remove([FromRoute] string ossIds)
 	{
 		return ToAjax(await ossService.DeleteWithValidByIds(ParseLongList(ossIds), true));
 	}
@@ -132,9 +132,9 @@ public class SysOssController(SysOssService ossService)
 	/// </summary>
 	/// <param name="flag">是否成功</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(bool flag)
+	private static R ToAjax(bool flag)
 	{
-		return CommonResult.CreateDbUpdate(flag ? 1 : 0);
+		return R.CreateDbUpdate(flag ? 1 : 0);
 	}
 
 	/// <summary>

@@ -1,5 +1,4 @@
-﻿using System.Net;
-using Autofac.Util;
+using System.Net;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using sevencat.common.entity;
@@ -9,7 +8,7 @@ namespace sevencat.ruoyi.common.security.attr;
 [AttributeUsage(AttributeTargets.Method)]
 public class SaCheckPermissionAttribute(string perm) : ActionFilterAttribute
 {
-	private static readonly CommonResult UnAuthRsp = CommonResult.Fail(ResultCode.DENY, "没有足够权限");
+	private static readonly R UnAuthRsp = R.Fail(ResultCode.DENY, "没有足够权限");
 
 	public override async Task OnActionExecutionAsync(
 		ActionExecutingContext context,

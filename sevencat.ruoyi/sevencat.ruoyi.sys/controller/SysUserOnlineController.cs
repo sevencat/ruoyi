@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using sevencat.common;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.entity;
@@ -25,10 +25,10 @@ public class SysUserOnlineController(SysUserOnlineService onlineService)
 	/// <returns>在线用户分页数据</returns>
 	[SaCheckPermission("monitor:online:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<UserOnlineDTO>>> List([FromQuery] string ipaddr,
+	public async Task<R<PageResult<UserOnlineDTO>>> List([FromQuery] string ipaddr,
 		[FromQuery] string userName)
 	{
-		return BuildPage(await onlineService.SelectOnlineList(ipaddr, userName)).ToCommonResult();
+		return BuildPage(await onlineService.SelectOnlineList(ipaddr, userName)).ToR();
 	}
 
 	/// <summary>
@@ -40,10 +40,10 @@ public class SysUserOnlineController(SysUserOnlineService onlineService)
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("monitor:online:forceLogout")]
 	[HttpDelete("{tokenId}")]
-	public async Task<CommonResult> ForceLogout([FromRoute] string tokenId)
+	public async Task<R> ForceLogout([FromRoute] string tokenId)
 	{
 		await onlineService.ForceLogout(tokenId);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -52,15 +52,15 @@ public class SysUserOnlineController(SysUserOnlineService onlineService)
 	/// <returns>当前用户在线设备列表</returns>
 	// Java 原注解 @GetMapping()：登录即可访问；未登录时 Java 会抛 NotLoginException，C# 端返回错误提示
 	[HttpGet]
-	public async Task<CommonResult<PageResult<UserOnlineDTO>>> GetInfo()
+	public async Task<R<PageResult<UserOnlineDTO>>> GetInfo()
 	{
 		var list = await onlineService.SelectMyOnlineList();
 		if (list == null)
 		{
-			return CommonResult.Fail("用户未登录");
+			return R.Fail("用户未登录");
 		}
 
-		return BuildPage(list).ToCommonResult();
+		return BuildPage(list).ToR();
 	}
 
 	/// <summary>
@@ -71,10 +71,10 @@ public class SysUserOnlineController(SysUserOnlineService onlineService)
 	[Log("在线设备", BusinessTypeEnum.Force)]
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[HttpDelete("myself/{tokenId}")]
-	public async Task<CommonResult> Remove([FromRoute] string tokenId)
+	public async Task<R> Remove([FromRoute] string tokenId)
 	{
 		await onlineService.RemoveMySelf(tokenId);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>

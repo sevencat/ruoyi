@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using sevencat.common;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.constant;
@@ -27,12 +27,12 @@ public class SysMenuController(
 	/// </summary>
 	/// <returns>当前用户可访问的路由信息</returns>
 	[HttpGet("getRouters")]
-	public async Task<CommonResult<List<RouterVo>>> GetRouters()
+	public async Task<R<List<RouterVo>>> GetRouters()
 	{
 		var lu = await loginService.GetLoginUser();
 		var uid = lu.UserId.Value;
 		var menus = await menuService.GetMenusByUid(uid);
-		return menuService.BuildMenus(menus).ToCommonResult();
+		return menuService.BuildMenus(menus).ToR();
 	}
 
 	/// <summary>
@@ -43,10 +43,10 @@ public class SysMenuController(
 	[SaCheckRole(SystemConstants.SUPER_ADMIN_ROLE_KEY)]
 	[SaCheckPermission("system:menu:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<List<SysMenuVo>>> List([FromQuery] SysMenuBo menu)
+	public async Task<R<List<SysMenuVo>>> List([FromQuery] SysMenuBo menu)
 	{
 		var uid = (await loginService.GetLoginUser()).UserId.Value;
-		return (await menuService.SelectMenuList(menu, uid)).ToCommonResult();
+		return (await menuService.SelectMenuList(menu, uid)).ToR();
 	}
 
 	/// <summary>
@@ -57,9 +57,9 @@ public class SysMenuController(
 	[SaCheckRole(SystemConstants.SUPER_ADMIN_ROLE_KEY)]
 	[SaCheckPermission("system:menu:query")]
 	[HttpGet("{menuId:long}")]
-	public async Task<CommonResult<SysMenuVo>> GetInfo([FromRoute] long menuId)
+	public async Task<R<SysMenuVo>> GetInfo([FromRoute] long menuId)
 	{
-		return (await menuService.SelectMenuById(menuId)).ToCommonResult();
+		return (await menuService.SelectMenuById(menuId)).ToR();
 	}
 
 	/// <summary>
@@ -69,11 +69,11 @@ public class SysMenuController(
 	/// <returns>菜单树</returns>
 	[SaCheckPermission("system:menu:query")]
 	[HttpGet("treeselect")]
-	public async Task<CommonResult<List<MenuTreeSelectNode>>> Treeselect([FromQuery] SysMenuBo menu)
+	public async Task<R<List<MenuTreeSelectNode>>> Treeselect([FromQuery] SysMenuBo menu)
 	{
 		var uid = (await loginService.GetLoginUser()).UserId.Value;
 		var menus = await menuService.SelectMenuList(menu, uid);
-		return menuService.BuildMenuTreeSelect(menus).ToCommonResult();
+		return menuService.BuildMenuTreeSelect(menus).ToR();
 	}
 
 	/// <summary>
@@ -83,7 +83,7 @@ public class SysMenuController(
 	/// <returns>角色菜单树及选中节点</returns>
 	[SaCheckPermission("system:menu:query")]
 	[HttpGet("roleMenuTreeselect/{roleId:long}")]
-	public async Task<CommonResult<MenuTreeSelectVo>> RoleMenuTreeselect([FromRoute] long roleId)
+	public async Task<R<MenuTreeSelectVo>> RoleMenuTreeselect([FromRoute] long roleId)
 	{
 		var uid = (await loginService.GetLoginUser()).UserId.Value;
 		var menus = await menuService.SelectMenuList(new SysMenuBo(), uid);
@@ -92,7 +92,7 @@ public class SysMenuController(
 			CheckedKeys = await menuService.SelectMenuListByRoleId(roleId),
 			Menus = menuService.BuildMenuTreeSelect(menus)
 		};
-		return selectVo.ToCommonResult();
+		return selectVo.ToR();
 	}
 
 	/// <summary>
@@ -105,21 +105,21 @@ public class SysMenuController(
 	[Log("菜单管理", BusinessTypeEnum.Insert)]
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] SysMenuBo menu)
+	public async Task<R> Add([FromBody] SysMenuBo menu)
 	{
 		if (!await menuService.CheckMenuNameUnique(menu))
 		{
-			return CommonResult.Fail($"新增菜单'{menu.MenuName}'失败，菜单名称已存在");
+			return R.Fail($"新增菜单'{menu.MenuName}'失败，菜单名称已存在");
 		}
 
 		if (SystemConstants.YES.Equals(menu.IsFrame) && !menu.Path.Ishttp())
 		{
-			return CommonResult.Fail($"新增菜单'{menu.MenuName}'失败，地址必须以http(s)://开头");
+			return R.Fail($"新增菜单'{menu.MenuName}'失败，地址必须以http(s)://开头");
 		}
 
 		if (!await menuService.CheckRouteConfigUnique(menu))
 		{
-			return CommonResult.Fail($"新增菜单'{menu.MenuName}'失败，路由名称或地址已存在");
+			return R.Fail($"新增菜单'{menu.MenuName}'失败，路由名称或地址已存在");
 		}
 
 		return ToAjax(await menuService.InsertMenu(menu));
@@ -135,26 +135,26 @@ public class SysMenuController(
 	[Log("菜单管理", BusinessTypeEnum.Update)]
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] SysMenuBo menu)
+	public async Task<R> Edit([FromBody] SysMenuBo menu)
 	{
 		if (!await menuService.CheckMenuNameUnique(menu))
 		{
-			return CommonResult.Fail($"修改菜单'{menu.MenuName}'失败，菜单名称已存在");
+			return R.Fail($"修改菜单'{menu.MenuName}'失败，菜单名称已存在");
 		}
 
 		if (SystemConstants.YES.Equals(menu.IsFrame) && !menu.Path.Ishttp())
 		{
-			return CommonResult.Fail($"修改菜单'{menu.MenuName}'失败，地址必须以http(s)://开头");
+			return R.Fail($"修改菜单'{menu.MenuName}'失败，地址必须以http(s)://开头");
 		}
 
 		if (menu.MenuId == menu.ParentId)
 		{
-			return CommonResult.Fail($"修改菜单'{menu.MenuName}'失败，上级菜单不能选择自己");
+			return R.Fail($"修改菜单'{menu.MenuName}'失败，上级菜单不能选择自己");
 		}
 
 		if (!await menuService.CheckRouteConfigUnique(menu))
 		{
-			return CommonResult.Fail($"修改菜单'{menu.MenuName}'失败，路由名称或地址已存在");
+			return R.Fail($"修改菜单'{menu.MenuName}'失败，路由名称或地址已存在");
 		}
 
 		return ToAjax(await menuService.UpdateMenu(menu));
@@ -168,18 +168,18 @@ public class SysMenuController(
 	[SaCheckRole(SystemConstants.SUPER_ADMIN_ROLE_KEY)]
 	[SaCheckPermission("system:menu:remove")]
 	[Log("菜单管理", BusinessTypeEnum.Delete)]
-	// Java 此处用 R.warn(...)（告警码 601）返回，C# 端 CommonResult 无 warn 语义，统一用 Fail 返回提示
+	// Java 此处用 R.warn(...)（告警码 601）返回，C# 端 R 无 warn 语义，统一用 Fail 返回提示
 	[HttpDelete("{menuId:long}")]
-	public async Task<CommonResult> Remove([FromRoute] long menuId)
+	public async Task<R> Remove([FromRoute] long menuId)
 	{
 		if (await menuService.HasChildByMenuId(menuId))
 		{
-			return CommonResult.Fail("存在子菜单,不允许删除");
+			return R.Fail("存在子菜单,不允许删除");
 		}
 
 		if (await menuService.CheckMenuExistRole(menuId))
 		{
-			return CommonResult.Fail("菜单已分配,不允许删除");
+			return R.Fail("菜单已分配,不允许删除");
 		}
 
 		return ToAjax(await menuService.DeleteMenuById(menuId));
@@ -196,16 +196,16 @@ public class SysMenuController(
 	// Java 原注解 @PathVariable Long[] menuIds：Spring 支持 1,2,3 形式，
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[HttpDelete("cascade/{menuIds}")]
-	public async Task<CommonResult> CascadeRemove([FromRoute] string menuIds)
+	public async Task<R> CascadeRemove([FromRoute] string menuIds)
 	{
 		var menuIdList = ParseLongList(menuIds);
 		if (await menuService.HasChildByMenuId(menuIdList))
 		{
-			return CommonResult.Fail("存在子菜单,不允许删除");
+			return R.Fail("存在子菜单,不允许删除");
 		}
 
 		await menuService.DeleteMenuById(menuIdList);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -213,9 +213,9 @@ public class SysMenuController(
 	/// </summary>
 	/// <param name="rows">影响行数</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(int rows)
+	private static R ToAjax(int rows)
 	{
-		return CommonResult.CreateDbUpdate(rows);
+		return R.CreateDbUpdate(rows);
 	}
 
 	/// <summary>

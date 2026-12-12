@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
-using Autofac.Util;
 using FreeSql;
 using FreeSql.Internal;
 using sevencat.ruoyi.common.db.attr;

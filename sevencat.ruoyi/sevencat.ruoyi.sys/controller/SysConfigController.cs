@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using sevencat.common;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.entity;
@@ -35,11 +35,11 @@ public class SysConfigController(
 	/// <returns>参数配置分页结果</returns>
 	[SaCheckPermission("system:config:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysConfigVo>>> List([FromQuery] SysConfigBo config,
+	public async Task<R<PageResult<SysConfigVo>>> List([FromQuery] SysConfigBo config,
 		[FromQuery] PageQuery2 pageQuery)
 	{
 		var itemlst = await configService.SelectPageConfigList(config, pageQuery);
-		return itemlst.ToCommonResult();
+		return itemlst.ToR();
 	}
 
 	/// <summary>
@@ -64,9 +64,9 @@ public class SysConfigController(
 	/// <returns>参数配置详情</returns>
 	[SaCheckPermission("system:config:query")]
 	[HttpGet("{configId:long}")]
-	public async Task<CommonResult<SysConfigVo>> GetInfo([FromRoute] long configId)
+	public async Task<R<SysConfigVo>> GetInfo([FromRoute] long configId)
 	{
-		return (await configService.SelectConfigById(configId)).ToCommonResult();
+		return (await configService.SelectConfigById(configId)).ToR();
 	}
 
 	/// <summary>
@@ -75,9 +75,9 @@ public class SysConfigController(
 	/// <param name="configKey">参数Key</param>
 	/// <returns>参数值</returns>
 	[HttpGet("configKey/{configKey}")]
-	public async Task<CommonResult<string>> GetConfigKey([FromRoute] string configKey)
+	public async Task<R<string>> GetConfigKey([FromRoute] string configKey)
 	{
-		return (await configService.SelectConfigByKey(configKey)).ToCommonResult();
+		return (await configService.SelectConfigByKey(configKey)).ToR();
 	}
 
 	/// <summary>
@@ -90,15 +90,15 @@ public class SysConfigController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:config:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] SysConfigBo config)
+	public async Task<R> Add([FromBody] SysConfigBo config)
 	{
 		if (!await configService.CheckConfigKeyUnique(config))
 		{
-			return CommonResult.Fail($"新增参数'{config.ConfigName}'失败，参数键名已存在");
+			return R.Fail($"新增参数'{config.ConfigName}'失败，参数键名已存在");
 		}
 
 		await configService.InsertConfig(config);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -111,15 +111,15 @@ public class SysConfigController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:config:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] SysConfigBo config)
+	public async Task<R> Edit([FromBody] SysConfigBo config)
 	{
 		if (!await configService.CheckConfigKeyUnique(config))
 		{
-			return CommonResult.Fail($"修改参数'{config.ConfigName}'失败，参数键名已存在");
+			return R.Fail($"修改参数'{config.ConfigName}'失败，参数键名已存在");
 		}
 
 		await configService.UpdateConfig(config);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -132,10 +132,10 @@ public class SysConfigController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:config:edit")]
 	[HttpPut("updateByKey")]
-	public async Task<CommonResult> UpdateByKey([FromBody] SysConfigBo config)
+	public async Task<R> UpdateByKey([FromBody] SysConfigBo config)
 	{
 		await configService.UpdateConfig(config);
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -147,10 +147,10 @@ public class SysConfigController(
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("system:config:remove")]
 	[HttpDelete("{configIds}")]
-	public async Task<CommonResult> Remove([FromRoute] string configIds)
+	public async Task<R> Remove([FromRoute] string configIds)
 	{
 		await configService.DeleteConfigByIds(ParseLongList(configIds));
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -159,10 +159,10 @@ public class SysConfigController(
 	/// <returns>操作结果</returns>
 	[SaCheckPermission("system:config:remove")]
 	[HttpDelete("refreshCache")]
-	public async Task<CommonResult> RefreshCache()
+	public async Task<R> RefreshCache()
 	{
 		await configService.ResetConfigCache();
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>

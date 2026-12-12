@@ -34,10 +34,10 @@ public class SysOperLogController(
 	/// <returns>操作日志分页结果</returns>
 	[SaCheckPermission("monitor:operlog:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysOperLogVo>>> List([FromQuery] SysOperLogBo bo,
+	public async Task<R<PageResult<SysOperLogVo>>> List([FromQuery] SysOperLogBo bo,
 		[FromQuery] PageQuery2 pageQuery)
 	{
-		return (await operLogService.SelectPageOperLogList(bo, pageQuery)).ToCommonResult();
+		return (await operLogService.SelectPageOperLogList(bo, pageQuery)).ToR();
 	}
 
 	/// <summary>
@@ -65,7 +65,7 @@ public class SysOperLogController(
 	[Log("操作日志", BusinessTypeEnum.Delete)]
 	[SaCheckPermission("monitor:operlog:remove")]
 	[HttpDelete("{operIds}")]
-	public async Task<CommonResult> Remove([FromRoute] string operIds)
+	public async Task<R> Remove([FromRoute] string operIds)
 	{
 		return ToAjax(await operLogService.DeleteOperLogByIds(ParseLongList(operIds)));
 	}
@@ -78,7 +78,7 @@ public class SysOperLogController(
 	[Log("操作日志", BusinessTypeEnum.Clean)]
 	[SaCheckPermission("monitor:operlog:remove")]
 	[HttpDelete("clean")]
-	public async Task<CommonResult> Clean()
+	public async Task<R> Clean()
 	{
 		return ToAjax(await operLogService.CleanOperLog());
 	}
@@ -90,9 +90,9 @@ public class SysOperLogController(
 	/// <returns>操作日志详情</returns>
 	[SaCheckPermission("monitor:operlog:query")]
 	[HttpGet("{operId:long}")]
-	public async Task<CommonResult<SysOperLogVo>> GetInfo([FromRoute] long operId)
+	public async Task<R<SysOperLogVo>> GetInfo([FromRoute] long operId)
 	{
-		return (await operLogService.SelectOperLogById(operId)).ToCommonResult();
+		return (await operLogService.SelectOperLogById(operId)).ToR();
 	}
 
 	/// <summary>
@@ -100,9 +100,9 @@ public class SysOperLogController(
 	/// </summary>
 	/// <param name="rows">影响行数</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(int rows)
+	private static R ToAjax(int rows)
 	{
-		return CommonResult.CreateDbUpdate(rows);
+		return R.CreateDbUpdate(rows);
 	}
 
 	/// <summary>

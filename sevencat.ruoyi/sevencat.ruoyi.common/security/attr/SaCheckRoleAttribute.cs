@@ -1,5 +1,4 @@
 using System.Net;
-using Autofac.Util;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using sevencat.common.entity;
@@ -50,7 +49,7 @@ public class SaCheckRoleAttribute : ActionFilterAttribute
 		await next();
 	}
 
-	private static readonly CommonResult UnAuthRsp = CommonResult.Fail(ResultCode.DENY, "没有足够权限");
+	private static readonly R UnAuthRsp = R.Fail(ResultCode.DENY, "没有足够权限");
 
 	private static readonly Lazy<ILoginService> filterFunc =
 		IocFactory.CreateLazy<ILoginService>();

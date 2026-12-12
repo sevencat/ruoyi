@@ -1,8 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using Autofac;
-using Autofac.Util;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace sevencat.ruoyi.common.util;
 
@@ -23,11 +20,5 @@ public static class HttpUtil
 		if (ctx == null)
 			throw new Exception("不在http中");
 		return ctx.RequestServices;
-	}
-
-	[return: NotNull]
-	public static ILifetimeScope GetScopeLts()
-	{
-		return GetScopeSp().GetService<ILifetimeScope>();
 	}
 }

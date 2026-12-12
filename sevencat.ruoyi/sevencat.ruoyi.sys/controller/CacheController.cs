@@ -1,4 +1,4 @@
-﻿using FreeRedis;
+using FreeRedis;
 using Microsoft.AspNetCore.Mvc;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.security.attr;
@@ -28,7 +28,7 @@ public class CacheController(RedisClient redisClient)
 	/// <returns>Redis 信息、库大小与命令统计</returns>
 	[SaCheckPermission("monitor:cache:list")]
 	[HttpGet]
-	public CommonResult<CacheListInfoVo> GetInfo()
+	public R<CacheListInfoVo> GetInfo()
 	{
 		// 对应 Java 的 connection.commands().info("commandstats")
 		var commandStats = ParseInfo(redisClient.Info("commandstats"));
@@ -44,7 +44,7 @@ public class CacheController(RedisClient redisClient)
 			});
 		}
 
-		return CommonResult.Success(new CacheListInfoVo
+		return R.Success(new CacheListInfoVo
 		{
 			// 对应 Java 的 connection.commands().info()
 			Info = ParseInfo(redisClient.Info()),

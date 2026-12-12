@@ -1,4 +1,4 @@
-using Autofac.Annotation;
+using SharpBoot.Attributes;
 using Minio;
 using Minio.DataModel.Args;
 using sevencat.common;

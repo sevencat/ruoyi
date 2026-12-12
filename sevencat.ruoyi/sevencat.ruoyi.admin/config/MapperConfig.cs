@@ -1,11 +1,11 @@
-﻿using System.Reflection;
-using Autofac.Annotation;
+using System.Reflection;
+using SharpBoot.Attributes;
 using Mapster;
 using MapsterMapper;
 
 namespace sevencat.ruoyi.config;
 
-[AutoConfiguration]
+[Configuration]
 public class MapperConfig
 {
 	[Bean]

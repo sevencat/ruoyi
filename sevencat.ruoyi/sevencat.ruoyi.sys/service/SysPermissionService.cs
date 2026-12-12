@@ -1,4 +1,4 @@
-﻿using Autofac.Annotation;
+using SharpBoot.Attributes;
 using sevencat.ruoyi.common.constant;
 using sevencat.ruoyi.common.entity;
 using sevencat.ruoyi.sys.entity;

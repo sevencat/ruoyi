@@ -19,10 +19,10 @@ public class SysSocialController(SysSocialService socialService)
 	/// </summary>
 	/// <returns>绑定关系列表</returns>
 	[HttpGet("list")]
-	public async Task<CommonResult<List<SysSocialVo>>> List()
+	public async Task<R<List<SysSocialVo>>> List()
 	{
 		// 对应 Java 的 LoginHelper.getUserId()
 		var userId = (await LoginHelper.GetLoginUid()).Value;
-		return (await socialService.QueryListByUserId(userId)).ToCommonResult();
+		return (await socialService.QueryListByUserId(userId)).ToR();
 	}
 }

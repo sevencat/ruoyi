@@ -1,7 +1,7 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using Autofac.Annotation;
+using SharpBoot.Attributes;
 using FreeSql;
 using MapsterMapper;
 using sevencat.common;

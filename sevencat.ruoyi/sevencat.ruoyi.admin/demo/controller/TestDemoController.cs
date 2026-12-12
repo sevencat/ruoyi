@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using MiniExcelLibs;
 using sevencat.common;
 using sevencat.common.entity;
@@ -35,11 +35,11 @@ public class TestDemoController(
 	/// <returns>测试单表分页结果</returns>
 	[SaCheckPermission("demo:demo:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<TestDemoVo>>> List([FromQuery] TestDemoBo bo,
+	public async Task<R<PageResult<TestDemoVo>>> List([FromQuery] TestDemoBo bo,
 		[FromQuery] PageQuery2 pageQuery)
 	{
 		var itemlst = await testDemoService.QueryPageListAsync(bo, pageQuery);
-		return itemlst.ToCommonResult();
+		return itemlst.ToR();
 	}
 
 	/// <summary>
@@ -51,11 +51,11 @@ public class TestDemoController(
 	// Java 端该方法走自定义 SQL（SELECT * FROM test_demo），与默认分页 SQL 一致，C# 端复用同一实现
 	[SaCheckPermission("demo:demo:list")]
 	[HttpGet("page")]
-	public async Task<CommonResult<PageResult<TestDemoVo>>> Page([FromQuery] TestDemoBo bo,
+	public async Task<R<PageResult<TestDemoVo>>> Page([FromQuery] TestDemoBo bo,
 		[FromQuery] PageQuery2 pageQuery)
 	{
 		var itemlst = await testDemoService.CustomPageListAsync(bo, pageQuery);
-		return itemlst.ToCommonResult();
+		return itemlst.ToR();
 	}
 
 	/// <summary>
@@ -68,11 +68,11 @@ public class TestDemoController(
 	// Java 原注解 @PostMapping(value = "/importData", consumes = MULTIPART_FORM_DATA_VALUE)
 	// Java 通过 ExcelBuilder.read(...).validate(true).doRead() 读取，C# 端先用 MiniExcel 解析出列表，再交给 Service 校验、落库
 	[HttpPost("importData")]
-	public async Task<CommonResult> ImportData([FromForm] IFormFile file)
+	public async Task<R> ImportData([FromForm] IFormFile file)
 	{
 		if (file == null)
 		{
-			return CommonResult.Fail("导入文件不能为空");
+			return R.Fail("导入文件不能为空");
 		}
 
 		// MiniExcel 读取需要可随机访问的流，先整体拷进内存
@@ -82,7 +82,7 @@ public class TestDemoController(
 		// MiniExcel 1.46 泛型 Query 用 hasHeader 指定首行为标题行
 		var list = MiniExcel.Query<TestDemoImportVo>(stream, hasHeader: true).ToList();
 
-		return CommonResult.Ok(await testDemoService.ImportAsync(list));
+		return R.Ok(await testDemoService.ImportAsync(list));
 	}
 
 	/// <summary>
@@ -107,9 +107,9 @@ public class TestDemoController(
 	[SaCheckPermission("demo:demo:query")]
 	// Java 原注解 @NotNull(message = "主键不能为空") + @PathVariable("id")：C# 端由路由约束 {id:long} 保证
 	[HttpGet("{id:long}")]
-	public async Task<CommonResult<TestDemoVo>> GetInfo([FromRoute] long id)
+	public async Task<R<TestDemoVo>> GetInfo([FromRoute] long id)
 	{
-		return (await testDemoService.QueryByIdAsync(id)).ToCommonResult();
+		return (await testDemoService.QueryByIdAsync(id)).ToR();
 	}
 
 	/// <summary>
@@ -122,7 +122,7 @@ public class TestDemoController(
 	// Java 原注解 @Validated(AddGroup.class) + ValidatorUtils.validate(bo, AddGroup.class)：C# 端无分组校验，需自行校验
 	[SaCheckPermission("demo:demo:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] TestDemoBo bo)
+	public async Task<R> Add([FromBody] TestDemoBo bo)
 	{
 		return ToAjax(await testDemoService.InsertByBoAsync(bo));
 	}
@@ -137,7 +137,7 @@ public class TestDemoController(
 	// Java 原注解 @Validated(EditGroup.class)：C# 端无分组校验，需自行校验
 	[SaCheckPermission("demo:demo:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] TestDemoBo bo)
+	public async Task<R> Edit([FromBody] TestDemoBo bo)
 	{
 		return ToAjax(await testDemoService.UpdateByBoAsync(bo));
 	}
@@ -152,7 +152,7 @@ public class TestDemoController(
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("demo:demo:remove")]
 	[HttpDelete("{ids}")]
-	public async Task<CommonResult> Remove([FromRoute] string ids)
+	public async Task<R> Remove([FromRoute] string ids)
 	{
 		return ToAjax(await testDemoService.DeleteWithValidByIdsAsync(ParseLongList(ids), true));
 	}
@@ -162,9 +162,9 @@ public class TestDemoController(
 	/// </summary>
 	/// <param name="flag">是否成功</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(bool flag)
+	private static R ToAjax(bool flag)
 	{
-		return CommonResult.CreateDbUpdate(flag ? 1 : 0);
+		return R.CreateDbUpdate(flag ? 1 : 0);
 	}
 
 	/// <summary>

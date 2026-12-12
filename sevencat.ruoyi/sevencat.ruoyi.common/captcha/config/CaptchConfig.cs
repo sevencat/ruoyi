@@ -1,10 +1,10 @@
-﻿using Autofac.Annotation;
+using SharpBoot.Attributes;
 using SixLabors.ImageSharp;
 using SixLaborsCaptcha.Core;
 
 namespace sevencat.ruoyi.common.captcha.config;
 
-[AutoConfiguration]
+[Configuration]
 public class CaptchConfig
 {
 	[Bean]

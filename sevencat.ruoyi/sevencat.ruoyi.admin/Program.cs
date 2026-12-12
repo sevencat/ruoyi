@@ -1,11 +1,11 @@
 using System.Text;
-using Autofac;
-using Autofac.Annotation;
-using Autofac.Extensions.DependencyInjection;
 using dotenv.net;
 using NLog.Extensions.Logging;
 using sevencat.ruoyi.common;
 using sevencat.ruoyi.sys;
+using SharpBoot.Configuration.Microsoft;
+using SharpBoot.DryIoc;
+using SharpBoot.Host;
 
 namespace sevencat.ruoyi;
 
@@ -21,34 +21,33 @@ public class Program
 		Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 		var config = builder.Configuration;
 
-		var afsp = new AutofacServiceProviderFactory(x => ConfigIoc(x, config, builder.Environment));
-		builder.Host.UseServiceProviderFactory(afsp);
+		// IoC 容器：SharpBoot 引擎 + DryIoc 后端。
+		//!!!缺省使用单例，能用单例就用单例，单例中要使用请求作用域的请用 IocFactory 或 Func<T> 注入
+		builder.Host.UseServiceProviderFactory(new SharpBootContainerBuilder()
+			.UseBackend(activator => new DryIocContainerBackend(activator))
+			.Configure(engine => engine
+				.ScanAssemblies(
+					typeof(Program).Assembly,
+					typeof(CommonModule).Assembly,
+					typeof(SysModule).Assembly)
+				// [Value("${...}")] 的取值来源就是这里注入的 Microsoft 配置
+				.UseConfiguration(config.AsSharpBootView())));
 
 		builder.WebHost.ConfigureKestrel(options =>
 		{
 			options.Limits.MaxRequestBodySize = 50 * 1024 * 1024; // 50MB
 		});
 
+		// MVC / Hangfire / HostedService 等仍走 Microsoft.Extensions.DependencyInjection，
+		// 由 SharpBoot 宿主桥接并入同一个容器
+		AppModule.ConfigServices(builder.Services, builder.Environment);
 
 		var app = builder.Build();
+
+		// 静态定位入口（替代 Autofac.Annotation 的 IocFactory），必须在容器构建之后注入
+		IocFactory.Init(app.Services);
+
 		AppModule.SetupPipeline(app, config);
 		app.Run();
-	}
-
-	private static void ConfigIoc(ContainerBuilder builder,
-		IConfiguration config,
-		IWebHostEnvironment env)
-	{
-		var module = new AutofacAnnotationModule(typeof(Program).Assembly,
-			typeof(CommonModule).Assembly,
-			typeof(SysModule).Assembly);
-		//!!!缺省使用单例，能用单例就用单例，单例中要使用perdepency的可以用IocFactory或者Func<T>注入
-		//scope的请使用IHttpContext里的那个service，那里面其实就是个child ILifetimescope
-		module.SetDefaultAutofacScopeToSingleInstance();
-		module.SetDefaultValueResource(config);
-		builder.RegisterModule(module);
-		builder.RegisterModule<CommonModule>();
-		builder.RegisterModule<SysModule>();
-		builder.RegisterModule(new AppModule(env));
 	}
 }

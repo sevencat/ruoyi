@@ -1,4 +1,4 @@
-﻿using Autofac.Annotation;
+using SharpBoot.Attributes;
 using Microsoft.Extensions.Configuration;
 using sevencat.ruoyi.common.db;
 using sevencat.ruoyi.common.db.util;
@@ -13,7 +13,7 @@ namespace sevencat.ruoyi.config;
 /// 默认值 1 只适用于「单机单实例」，多实例部署请在 appsettings.json 中区分，例如：
 /// <code>"snowflake": { "workerId": 2, "datacenterId": 1 }</code>
 /// </remarks>
-[AutoConfiguration]
+[Configuration]
 public class IdGenConfig
 {
 	/// <summary>

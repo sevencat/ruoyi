@@ -31,10 +31,10 @@ public class SysNoticeController(
 	/// <returns>公告分页结果</returns>
 	[SaCheckPermission("system:notice:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysNoticeVo>>> List([FromQuery] SysNoticeBo notice,
+	public async Task<R<PageResult<SysNoticeVo>>> List([FromQuery] SysNoticeBo notice,
 		[FromQuery] PageQuery2 pageQuery)
 	{
-		return (await noticeService.SelectPageNoticeList(notice, pageQuery)).ToCommonResult();
+		return (await noticeService.SelectPageNoticeList(notice, pageQuery)).ToR();
 	}
 
 	/// <summary>
@@ -44,9 +44,9 @@ public class SysNoticeController(
 	/// <returns>公告详情</returns>
 	[SaCheckPermission("system:notice:query")]
 	[HttpGet("{noticeId:long}")]
-	public async Task<CommonResult<SysNoticeVo>> GetInfo([FromRoute] long noticeId)
+	public async Task<R<SysNoticeVo>> GetInfo([FromRoute] long noticeId)
 	{
-		return (await noticeService.SelectNoticeById(noticeId)).ToCommonResult();
+		return (await noticeService.SelectNoticeById(noticeId)).ToR();
 	}
 
 	/// <summary>
@@ -58,13 +58,13 @@ public class SysNoticeController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:notice:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] SysNoticeBo notice)
+	public async Task<R> Add([FromBody] SysNoticeBo notice)
 	{
 		var rows = await noticeService.InsertNotice(notice);
 		if (rows <= 0)
 		{
 			// 对应 Java 的 R.fail()，其默认提示为「操作失败」
-			return CommonResult.Fail("操作失败");
+			return R.Fail("操作失败");
 		}
 
 		var type = await dictService.SelectDictLabel("sys_notice_type", notice.NoticeType);
@@ -87,7 +87,7 @@ public class SysNoticeController(
 			data,
 			$"/system/notice?noticeId={notice.NoticeId}"));
 
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -99,7 +99,7 @@ public class SysNoticeController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:notice:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] SysNoticeBo notice)
+	public async Task<R> Edit([FromBody] SysNoticeBo notice)
 	{
 		return ToAjax(await noticeService.UpdateNotice(notice));
 	}
@@ -114,7 +114,7 @@ public class SysNoticeController(
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("system:notice:remove")]
 	[HttpDelete("{noticeIds}")]
-	public async Task<CommonResult> Remove([FromRoute] string noticeIds)
+	public async Task<R> Remove([FromRoute] string noticeIds)
 	{
 		return ToAjax(await noticeService.DeleteNoticeByIds(ParseLongList(noticeIds)));
 	}
@@ -124,9 +124,9 @@ public class SysNoticeController(
 	/// </summary>
 	/// <param name="rows">影响行数</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(int rows)
+	private static R ToAjax(int rows)
 	{
-		return CommonResult.CreateDbUpdate(rows);
+		return R.CreateDbUpdate(rows);
 	}
 
 	/// <summary>

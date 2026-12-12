@@ -1,7 +1,5 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
-using Autofac;
-using Autofac.Extensions.DependencyInjection;
 using Hangfire;
 using Hangfire.MemoryStorage;
 using Microsoft.Extensions.FileProviders;
@@ -12,24 +10,26 @@ using sevencat.ruoyi.web;
 
 namespace sevencat.ruoyi;
 
-public class AppModule(IWebHostEnvironment env) : Module
+/// <summary>
+/// Web 宿主的服务注册与请求管道装配。
+/// </summary>
+public static class AppModule
 {
 	private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
 
-	protected override void Load(ContainerBuilder builder)
+	/// <summary>
+	/// 注册 Microsoft.Extensions.DependencyInjection 服务。
+	/// SharpBoot 宿主会把这些注册并入同一个 IoC 容器，因此控制器可以直接注入 <c>[Component]</c> 组件。
+	/// </summary>
+	/// <param name="services">宿主服务集合。</param>
+	/// <param name="env">宿主环境。</param>
+	public static void ConfigServices(IServiceCollection services, IWebHostEnvironment env)
 	{
-		var services = new ServiceCollection();
-		ConfigServices(services);
-		builder.Populate(services);
-		base.Load(builder);
-	}
+		//重要:如果不同时注册这两个环境抽象，AddControllersAsServices 解析控制器时会失败
+		services.AddSingleton<IWebHostEnvironment>(env);
+		services.AddSingleton<IHostEnvironment>(env);
 
-	protected void ConfigServices(ServiceCollection Services)
-	{
-		//重要:如果不有这两行，AddControllers会失去效果!!!
-		Services.AddSingleton<IWebHostEnvironment>(env);
-		Services.AddSingleton<IHostEnvironment>(env);
-		var mvcBuilder = Services.AddControllers();
+		var mvcBuilder = services.AddControllers();
 		mvcBuilder.AddControllersAsServices().AddJsonOptions((opts) =>
 		{
 			//这个是缺省的web配置
@@ -45,19 +45,12 @@ public class AppModule(IWebHostEnvironment env) : Module
 				new sevencat.common.json.JsonConverterUtil.DateTimeNullConverter());
 		});
 
-		Services.AddHttpContextAccessor();
+		services.AddHttpContextAccessor();
 
-
-		// builder.Services.AddSignalR().AddHubOptions<MsgHub>(options =>
-		// {
-		// 	options.DisableImplicitFromServicesParameters = true;
-		// 	options.MaximumReceiveMessageSize = 10 * 1024 * 1024;
-		// });
-
-		Services.AddOpenApi();
+		services.AddOpenApi();
 
 		// 跨域处理：默认允许任意来源（可按需改成指定域名）
-		Services.AddCors(options =>
+		services.AddCors(options =>
 		{
 			options.AddPolicy("AllowAll", policy =>
 			{
@@ -67,19 +60,19 @@ public class AppModule(IWebHostEnvironment env) : Module
 			});
 		});
 
-		Services.AddHangfire(configuration => configuration
+		services.AddHangfire(configuration => configuration
 			.SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
 			.UseSimpleAssemblyNameTypeSerializer()
 			.UseRecommendedSerializerSettings()
 			.UseMemoryStorage());
-		Services.AddHangfireServer(options =>
+		services.AddHangfireServer(options =>
 		{
 			options.SchedulePollingInterval = TimeSpan.FromSeconds(2);
 			options.HeartbeatInterval = TimeSpan.FromSeconds(2);
 		});
 
 		// 操作日志写库后台线程：请求线程只把日志入队，落库在后台完成
-		Services.AddHostedService<OperLogWorker>();
+		services.AddHostedService<OperLogWorker>();
 	}
 
 	public static void SetupPipeline(WebApplication app, IConfiguration config)

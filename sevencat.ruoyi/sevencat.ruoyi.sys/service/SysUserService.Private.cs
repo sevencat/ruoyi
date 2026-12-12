@@ -1,5 +1,5 @@
 using System.Text;
-using Autofac.Annotation;
+using SharpBoot.Attributes;
 using FreeSql;
 using MapsterMapper;
 using sevencat.common;

@@ -1,6 +1,6 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Sockets;
-using Autofac.Annotation;
+using SharpBoot.Attributes;
 using Minio;
 using sevencat.common;
 using sevencat.ruoyi.common.oss;
@@ -11,7 +11,7 @@ namespace sevencat.ruoyi.config;
 
 //TODO:如果需要对接到真实的minio,把下面返回的 LocalOssClient 换成 MinioOssClient（两个实现都已注册为组件）
 //      [Bean] public IOssClient CreateOssClient(MinioOssClient mc) => mc;
-[AutoConfiguration]
+[Configuration]
 public class OssConfig
 {
 	[Bean]

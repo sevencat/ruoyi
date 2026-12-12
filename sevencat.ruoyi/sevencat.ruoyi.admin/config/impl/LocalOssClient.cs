@@ -1,4 +1,4 @@
-using Autofac.Annotation;
+using SharpBoot.Attributes;
 using sevencat.common;
 using sevencat.ruoyi.common.oss;
 using sevencat.ruoyi.config.properties;
@@ -13,7 +13,7 @@ namespace sevencat.ruoyi.config.impl;
 /// 区别是本实现直接读写文件系统（不走 HTTP / S3 协议），适合单机部署或本地联调。
 /// 存储根目录取 <see cref="MyOssConfig.EffectiveRoot"/>（配置 <c>minio:root</c>，未配置时为 <c>{程序目录}/minio-data</c>）。
 /// </remarks>
-[Component(typeof(LocalOssClient))]
+[Component]
 public class LocalOssClient(MyOssConfig config) : IOssClient
 {
 	/// <inheritdoc />

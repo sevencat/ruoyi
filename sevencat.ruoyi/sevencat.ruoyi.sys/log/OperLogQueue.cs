@@ -1,5 +1,5 @@
 using System.Threading.Channels;
-using Autofac.Annotation;
+using SharpBoot.Attributes;
 using sevencat.ruoyi.sys.bo;
 
 namespace sevencat.ruoyi.sys.log;

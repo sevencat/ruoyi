@@ -39,10 +39,10 @@ public class SysRoleController(
 	/// <returns>角色分页结果</returns>
 	[SaCheckPermission("system:role:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysRoleVo>>> List([FromQuery] SysRoleBo role,
+	public async Task<R<PageResult<SysRoleVo>>> List([FromQuery] SysRoleBo role,
 		[FromQuery] PageQuery2 pageQuery)
 	{
-		return (await roleService.SelectPageRoleList(role, pageQuery)).ToCommonResult();
+		return (await roleService.SelectPageRoleList(role, pageQuery)).ToR();
 	}
 
 	/// <summary>
@@ -67,10 +67,10 @@ public class SysRoleController(
 	/// <returns>角色详情</returns>
 	[SaCheckPermission("system:role:query")]
 	[HttpGet("{roleId:long}")]
-	public async Task<CommonResult<SysRoleVo>> GetInfo([FromRoute] long roleId)
+	public async Task<R<SysRoleVo>> GetInfo([FromRoute] long roleId)
 	{
 		await roleService.CheckRoleDataScope(roleId);
-		return (await roleService.SelectRoleById(roleId)).ToCommonResult();
+		return (await roleService.SelectRoleById(roleId)).ToR();
 	}
 
 	/// <summary>
@@ -82,17 +82,17 @@ public class SysRoleController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:role:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] SysRoleBo role)
+	public async Task<R> Add([FromBody] SysRoleBo role)
 	{
 		await roleService.CheckRoleAllowed(role);
 		if (!await roleService.CheckRoleNameUnique(role))
 		{
-			return CommonResult.Fail($"新增角色'{role.RoleName}'失败，角色名称已存在");
+			return R.Fail($"新增角色'{role.RoleName}'失败，角色名称已存在");
 		}
 
 		if (!await roleService.CheckRoleKeyUnique(role))
 		{
-			return CommonResult.Fail($"新增角色'{role.RoleName}'失败，角色权限已存在");
+			return R.Fail($"新增角色'{role.RoleName}'失败，角色权限已存在");
 		}
 
 		return ToAjax(await roleService.InsertRole(role));
@@ -107,27 +107,27 @@ public class SysRoleController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:role:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] SysRoleBo role)
+	public async Task<R> Edit([FromBody] SysRoleBo role)
 	{
 		await roleService.CheckRoleAllowed(role);
 		await roleService.CheckRoleDataScope(role.RoleId);
 		if (!await roleService.CheckRoleNameUnique(role))
 		{
-			return CommonResult.Fail($"修改角色'{role.RoleName}'失败，角色名称已存在");
+			return R.Fail($"修改角色'{role.RoleName}'失败，角色名称已存在");
 		}
 
 		if (!await roleService.CheckRoleKeyUnique(role))
 		{
-			return CommonResult.Fail($"修改角色'{role.RoleName}'失败，角色权限已存在");
+			return R.Fail($"修改角色'{role.RoleName}'失败，角色权限已存在");
 		}
 
 		if (await roleService.UpdateRoleBaseInfo(role) > 0)
 		{
 			// Java 发布 OnlineUserCleanEvent.byRole(roleId) 清理在线用户；C# 端无事件总线，未实现
-			return CommonResult.Ok();
+			return R.Ok();
 		}
 
-		return CommonResult.Fail($"修改角色'{role.RoleName}'失败，请联系管理员");
+		return R.Fail($"修改角色'{role.RoleName}'失败，请联系管理员");
 	}
 
 	/// <summary>
@@ -139,17 +139,17 @@ public class SysRoleController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:role:edit")]
 	[HttpPut("permission")]
-	public async Task<CommonResult> EditPermission([FromBody] SysRoleBo role)
+	public async Task<R> EditPermission([FromBody] SysRoleBo role)
 	{
 		await roleService.CheckRoleAllowed(role);
 		await roleService.CheckRoleDataScope(role.RoleId);
 		if (await roleService.UpdateRolePermission(role) > 0)
 		{
 			// Java 发布 OnlineUserCleanEvent.byRole(roleId) 清理在线用户；C# 端无事件总线，未实现
-			return CommonResult.Ok();
+			return R.Ok();
 		}
 
-		return CommonResult.Fail($"修改角色'{role.RoleName}'权限失败，请联系管理员");
+		return R.Fail($"修改角色'{role.RoleName}'权限失败，请联系管理员");
 	}
 
 	/// <summary>
@@ -161,17 +161,17 @@ public class SysRoleController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:role:edit")]
 	[HttpPut("changeStatus")]
-	public async Task<CommonResult> ChangeStatus([FromBody] SysRoleBo role)
+	public async Task<R> ChangeStatus([FromBody] SysRoleBo role)
 	{
 		await roleService.CheckRoleAllowed(role);
 		await roleService.CheckRoleDataScope(role.RoleId);
 		if (await roleService.UpdateRoleStatus(role.RoleId, role.Status) > 0)
 		{
 			// Java 发布 OnlineUserCleanEvent.byRole(roleId) 清理在线用户；C# 端无事件总线，未实现
-			return CommonResult.Ok();
+			return R.Ok();
 		}
 
-		return CommonResult.Fail($"修改角色'{role.RoleName}'状态失败，请联系管理员");
+		return R.Fail($"修改角色'{role.RoleName}'状态失败，请联系管理员");
 	}
 
 	/// <summary>
@@ -184,7 +184,7 @@ public class SysRoleController(
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("system:role:remove")]
 	[HttpDelete("{roleIds}")]
-	public async Task<CommonResult> Remove([FromRoute] string roleIds)
+	public async Task<R> Remove([FromRoute] string roleIds)
 	{
 		return ToAjax(await roleService.DeleteRoleByIds(ParseLongList(roleIds)));
 	}
@@ -198,9 +198,9 @@ public class SysRoleController(
 	// ASP.NET 对 string 参数会把重复键（roleIds=1&roleIds=2）合并为逗号串，故统一按字符串接收后切分
 	[SaCheckPermission("system:role:query")]
 	[HttpGet("optionselect")]
-	public async Task<CommonResult<List<SysRoleVo>>> Optionselect([FromQuery] string roleIds)
+	public async Task<R<List<SysRoleVo>>> Optionselect([FromQuery] string roleIds)
 	{
-		return (await roleService.SelectRoleByIds(ParseLongList(roleIds))).ToCommonResult();
+		return (await roleService.SelectRoleByIds(ParseLongList(roleIds))).ToR();
 	}
 
 	/// <summary>
@@ -211,10 +211,10 @@ public class SysRoleController(
 	/// <returns>用户分页结果</returns>
 	[SaCheckPermission("system:role:list")]
 	[HttpGet("authUser/allocatedList")]
-	public async Task<CommonResult<PageResult<SysUserVo>>> AllocatedList([FromQuery] SysUserBo user,
+	public async Task<R<PageResult<SysUserVo>>> AllocatedList([FromQuery] SysUserBo user,
 		[FromQuery] PageQuery2 pageQuery)
 	{
-		return (await userService.SelectAllocatedList(user, pageQuery)).ToCommonResult();
+		return (await userService.SelectAllocatedList(user, pageQuery)).ToR();
 	}
 
 	/// <summary>
@@ -225,10 +225,10 @@ public class SysRoleController(
 	/// <returns>用户分页结果</returns>
 	[SaCheckPermission("system:role:list")]
 	[HttpGet("authUser/unallocatedList")]
-	public async Task<CommonResult<PageResult<SysUserVo>>> UnallocatedList([FromQuery] SysUserBo user,
+	public async Task<R<PageResult<SysUserVo>>> UnallocatedList([FromQuery] SysUserBo user,
 		[FromQuery] PageQuery2 pageQuery)
 	{
-		return (await userService.SelectUnallocatedList(user, pageQuery)).ToCommonResult();
+		return (await userService.SelectUnallocatedList(user, pageQuery)).ToR();
 	}
 
 	/// <summary>
@@ -240,7 +240,7 @@ public class SysRoleController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:role:edit")]
 	[HttpPut("authUser/cancel")]
-	public async Task<CommonResult> CancelAuthUser([FromBody] SysUserRoleBo userRole)
+	public async Task<R> CancelAuthUser([FromBody] SysUserRoleBo userRole)
 	{
 		return ToAjax(await roleService.DeleteAuthUser(userRole));
 	}
@@ -255,7 +255,7 @@ public class SysRoleController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:role:edit")]
 	[HttpPut("authUser/cancelAll")]
-	public async Task<CommonResult> CancelAuthUserAll([FromQuery] long roleId, [FromQuery] string userIds)
+	public async Task<R> CancelAuthUserAll([FromQuery] long roleId, [FromQuery] string userIds)
 	{
 		return ToAjax(await roleService.DeleteAuthUsers(roleId, ParseLongList(userIds)));
 	}
@@ -270,7 +270,7 @@ public class SysRoleController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:role:edit")]
 	[HttpPut("authUser/selectAll")]
-	public async Task<CommonResult> SelectAuthUserAll([FromQuery] long roleId, [FromQuery] string userIds)
+	public async Task<R> SelectAuthUserAll([FromQuery] long roleId, [FromQuery] string userIds)
 	{
 		await roleService.CheckRoleDataScope(roleId);
 		return ToAjax(await roleService.InsertAuthUsers(roleId, ParseLongList(userIds)));
@@ -283,7 +283,7 @@ public class SysRoleController(
 	/// <returns>角色部门树信息</returns>
 	[SaCheckPermission("system:role:list")]
 	[HttpGet("deptTree/{roleId:long}")]
-	public async Task<CommonResult<DeptTreeSelectVo>> RoleDeptTreeselect([FromRoute] long roleId)
+	public async Task<R<DeptTreeSelectVo>> RoleDeptTreeselect([FromRoute] long roleId)
 	{
 		var selectVo = new DeptTreeSelectVo
 		{
@@ -291,7 +291,7 @@ public class SysRoleController(
 			// Java 的 deptService.selectDeptTreeList(new SysDeptBo())
 			Depts = await deptService.SelectDeptTreeList(new SysDeptBo())
 		};
-		return selectVo.ToCommonResult();
+		return selectVo.ToR();
 	}
 
 	/// <summary>
@@ -299,9 +299,9 @@ public class SysRoleController(
 	/// </summary>
 	/// <param name="rows">影响行数</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(int rows)
+	private static R ToAjax(int rows)
 	{
-		return CommonResult.CreateDbUpdate(rows);
+		return R.CreateDbUpdate(rows);
 	}
 
 	/// <summary>

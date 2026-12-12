@@ -26,10 +26,10 @@ public class SysDeptController(SysDeptService deptService, SysPostService postSe
 	/// <returns>部门列表</returns>
 	[SaCheckPermission("system:dept:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<List<SysDeptVo>>> List([FromQuery] SysDeptBo dept)
+	public async Task<R<List<SysDeptVo>>> List([FromQuery] SysDeptBo dept)
 	{
 		var depts = await deptService.SelectDeptList(dept);
-		return depts.ToCommonResult();
+		return depts.ToR();
 	}
 
 	/// <summary>
@@ -39,12 +39,12 @@ public class SysDeptController(SysDeptService deptService, SysPostService postSe
 	/// <returns>过滤后的部门列表</returns>
 	[SaCheckPermission("system:dept:list")]
 	[HttpGet("list/exclude/{deptId:long}")]
-	public async Task<CommonResult<List<SysDeptVo>>> ExcludeChild([FromRoute] long deptId)
+	public async Task<R<List<SysDeptVo>>> ExcludeChild([FromRoute] long deptId)
 	{
 		var depts = await deptService.SelectDeptList(new SysDeptBo());
 		// 排除自身与其所有下级部门（对应 Java 的 deptId.equals(...) || splitList(ancestors).contains(...)）
 		depts.RemoveAll(d => d.DeptId == deptId || IsInAncestors(d.Ancestors, deptId));
-		return depts.ToCommonResult();
+		return depts.ToR();
 	}
 
 	/// <summary>
@@ -54,10 +54,10 @@ public class SysDeptController(SysDeptService deptService, SysPostService postSe
 	/// <returns>部门详情</returns>
 	[SaCheckPermission("system:dept:query")]
 	[HttpGet("{deptId:long}")]
-	public async Task<CommonResult<SysDeptVo>> GetInfo([FromRoute] long deptId)
+	public async Task<R<SysDeptVo>> GetInfo([FromRoute] long deptId)
 	{
 		await deptService.CheckDeptDataScope(deptId);
-		return (await deptService.SelectDeptById(deptId)).ToCommonResult();
+		return (await deptService.SelectDeptById(deptId)).ToR();
 	}
 
 	/// <summary>
@@ -69,11 +69,11 @@ public class SysDeptController(SysDeptService deptService, SysPostService postSe
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:dept:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] SysDeptBo dept)
+	public async Task<R> Add([FromBody] SysDeptBo dept)
 	{
 		if (!await deptService.CheckDeptNameUnique(dept))
 		{
-			return CommonResult.Fail($"新增部门'{dept.DeptName}'失败，部门名称已存在");
+			return R.Fail($"新增部门'{dept.DeptName}'失败，部门名称已存在");
 		}
 
 		return ToAjax(await deptService.InsertDept(dept));
@@ -88,30 +88,30 @@ public class SysDeptController(SysDeptService deptService, SysPostService postSe
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:dept:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] SysDeptBo dept)
+	public async Task<R> Edit([FromBody] SysDeptBo dept)
 	{
 		await deptService.CheckDeptDataScope(dept.DeptId);
 
 		if (!await deptService.CheckDeptNameUnique(dept))
 		{
-			return CommonResult.Fail($"修改部门'{dept.DeptName}'失败，部门名称已存在");
+			return R.Fail($"修改部门'{dept.DeptName}'失败，部门名称已存在");
 		}
 
 		if (dept.ParentId == dept.DeptId)
 		{
-			return CommonResult.Fail($"修改部门'{dept.DeptName}'失败，上级部门不能是自己");
+			return R.Fail($"修改部门'{dept.DeptName}'失败，上级部门不能是自己");
 		}
 
 		if (SystemConstants.DISABLE.Equals(dept.Status))
 		{
 			if (await deptService.SelectNormalChildrenDeptById(dept.DeptId) > 0)
 			{
-				return CommonResult.Fail("该部门包含未停用的子部门!");
+				return R.Fail("该部门包含未停用的子部门!");
 			}
 
 			if (await deptService.CheckDeptExistUser(dept.DeptId))
 			{
-				return CommonResult.Fail("该部门下存在已分配用户，不能禁用!");
+				return R.Fail("该部门下存在已分配用户，不能禁用!");
 			}
 		}
 
@@ -124,29 +124,29 @@ public class SysDeptController(SysDeptService deptService, SysPostService postSe
 	/// <param name="deptId">部门ID</param>
 	/// <returns>操作结果</returns>
 	[Log("部门管理", BusinessTypeEnum.Delete)]
-	// Java 此处用 R.warn(...)（告警码 601）返回，C# 端 CommonResult 无 warn 语义，统一用 Fail 返回提示
+	// Java 此处用 R.warn(...)（告警码 601）返回，C# 端 R 无 warn 语义，统一用 Fail 返回提示
 	[SaCheckPermission("system:dept:remove")]
 	[HttpDelete("{deptId:long}")]
-	public async Task<CommonResult> Remove([FromRoute] long deptId)
+	public async Task<R> Remove([FromRoute] long deptId)
 	{
 		if (SystemConstants.DEFAULT_DEPT_ID == deptId)
 		{
-			return CommonResult.Fail("默认部门,不允许删除");
+			return R.Fail("默认部门,不允许删除");
 		}
 
 		if (await deptService.HasChildByDeptId(deptId))
 		{
-			return CommonResult.Fail("存在下级部门,不允许删除");
+			return R.Fail("存在下级部门,不允许删除");
 		}
 
 		if (await deptService.CheckDeptExistUser(deptId))
 		{
-			return CommonResult.Fail("部门存在用户,不允许删除");
+			return R.Fail("部门存在用户,不允许删除");
 		}
 
 		if (await postService.CountPostByDeptId(deptId) > 0)
 		{
-			return CommonResult.Fail("部门存在岗位,不允许删除");
+			return R.Fail("部门存在岗位,不允许删除");
 		}
 
 		await deptService.CheckDeptDataScope(deptId);
@@ -162,9 +162,9 @@ public class SysDeptController(SysDeptService deptService, SysPostService postSe
 	// ASP.NET 对 string 参数会把重复键（deptIds=1&deptIds=2）合并为逗号串，故统一按字符串接收后切分
 	[SaCheckPermission("system:dept:query")]
 	[HttpGet("optionselect")]
-	public async Task<CommonResult<List<SysDeptVo>>> OptionSelect([FromQuery] string deptIds)
+	public async Task<R<List<SysDeptVo>>> OptionSelect([FromQuery] string deptIds)
 	{
-		return (await deptService.SelectDeptByIds(ParseLongList(deptIds))).ToCommonResult();
+		return (await deptService.SelectDeptByIds(ParseLongList(deptIds))).ToR();
 	}
 
 	/// <summary>
@@ -172,9 +172,9 @@ public class SysDeptController(SysDeptService deptService, SysPostService postSe
 	/// </summary>
 	/// <param name="rows">影响行数</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(int rows)
+	private static R ToAjax(int rows)
 	{
-		return CommonResult.CreateDbUpdate(rows);
+		return R.CreateDbUpdate(rows);
 	}
 
 	/// <summary>

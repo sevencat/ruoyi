@@ -36,10 +36,10 @@ public class SysLoginInfoController(
 	/// <returns>访问记录分页结果</returns>
 	[SaCheckPermission("monitor:logininfor:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysLoginInfoVo>>> List([FromQuery] SysLoginInfoBo bo,
+	public async Task<R<PageResult<SysLoginInfoVo>>> List([FromQuery] SysLoginInfoBo bo,
 		[FromQuery] PageQuery2 pageQuery)
 	{
-		return (await loginInfoService.SelectPageLoginInfoList(bo, pageQuery)).ToCommonResult();
+		return (await loginInfoService.SelectPageLoginInfoList(bo, pageQuery)).ToR();
 	}
 
 	/// <summary>
@@ -67,7 +67,7 @@ public class SysLoginInfoController(
 	[Log("登录日志", BusinessTypeEnum.Delete)]
 	[SaCheckPermission("monitor:logininfor:remove")]
 	[HttpDelete("{infoIds}")]
-	public async Task<CommonResult> Remove([FromRoute] string infoIds)
+	public async Task<R> Remove([FromRoute] string infoIds)
 	{
 		return ToAjax(await loginInfoService.DeleteLoginInfoByIds(ParseLongList(infoIds)));
 	}
@@ -79,7 +79,7 @@ public class SysLoginInfoController(
 	[Log("登录日志", BusinessTypeEnum.Clean)]
 	[SaCheckPermission("monitor:logininfor:remove")]
 	[HttpDelete("clean")]
-	public async Task<CommonResult> Clean()
+	public async Task<R> Clean()
 	{
 		return ToAjax(await loginInfoService.CleanLoginInfo());
 	}
@@ -89,9 +89,9 @@ public class SysLoginInfoController(
 	/// </summary>
 	/// <param name="rows">影响行数</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(int rows)
+	private static R ToAjax(int rows)
 	{
-		return CommonResult.CreateDbUpdate(rows);
+		return R.CreateDbUpdate(rows);
 	}
 
 	/// <summary>

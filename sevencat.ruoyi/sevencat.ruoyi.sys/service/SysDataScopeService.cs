@@ -1,4 +1,4 @@
-using Autofac.Annotation;
+using SharpBoot.Attributes;
 using FreeSql;
 using sevencat.ruoyi.common.constant;
 using sevencat.ruoyi.common.db.datapermission;

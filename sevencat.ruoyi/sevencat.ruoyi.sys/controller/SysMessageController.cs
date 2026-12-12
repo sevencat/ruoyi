@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.security;
@@ -21,7 +21,7 @@ public class SysMessageController(
 	/// </summary>
 	/// <returns>消息盒子数据</returns>
 	[HttpGet("box")]
-	public async Task<CommonResult<SysMessageBoxVo>> GetBox()
+	public async Task<R<SysMessageBoxVo>> GetBox()
 	{
 		var userId = (await LoginHelper.GetLoginUid()).Value;
 		var box = new SysMessageBoxVo
@@ -30,7 +30,7 @@ public class SysMessageController(
 			NoticeList = await messageService.SelectMessageList(SysMessageService.CATEGORY_NOTICE, userId),
 			WorkflowList = await messageService.SelectMessageList(SysMessageService.CATEGORY_WORKFLOW, userId)
 		};
-		return box.ToCommonResult();
+		return box.ToR();
 	}
 
 	[HttpGet]

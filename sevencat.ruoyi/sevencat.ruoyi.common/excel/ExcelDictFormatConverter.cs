@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
-using Autofac.Annotation;
+using SharpBoot.Attributes;
 using sevencat.common;
 using sevencat.ruoyi.common.excel.attr;
 using sevencat.ruoyi.common.service;

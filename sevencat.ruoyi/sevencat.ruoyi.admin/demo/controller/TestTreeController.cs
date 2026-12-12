@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.enums;
 using sevencat.ruoyi.common.excel;
@@ -32,10 +32,10 @@ public class TestTreeController(
 	// Java 原注解 @Validated(QueryGroup.class)：C# 端无分组校验，需自行校验
 	[SaCheckPermission("demo:tree:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<List<TestTreeVo>>> List([FromQuery] TestTreeBo bo)
+	public async Task<R<List<TestTreeVo>>> List([FromQuery] TestTreeBo bo)
 	{
 		var itemlst = await testTreeService.QueryListAsync(bo);
-		return itemlst.ToCommonResult();
+		return itemlst.ToR();
 	}
 
 	/// <summary>
@@ -60,9 +60,9 @@ public class TestTreeController(
 	[SaCheckPermission("demo:tree:query")]
 	// Java 原注解 @NotNull(message = "主键不能为空") + @PathVariable("id")：C# 端由路由约束 {id:long} 保证
 	[HttpGet("{id:long}")]
-	public async Task<CommonResult<TestTreeVo>> GetInfo([FromRoute] long id)
+	public async Task<R<TestTreeVo>> GetInfo([FromRoute] long id)
 	{
-		return (await testTreeService.QueryByIdAsync(id)).ToCommonResult();
+		return (await testTreeService.QueryByIdAsync(id)).ToR();
 	}
 
 	/// <summary>
@@ -75,7 +75,7 @@ public class TestTreeController(
 	// Java 原注解 @Validated(AddGroup.class)：C# 端无分组校验，需自行校验
 	[SaCheckPermission("demo:tree:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] TestTreeBo bo)
+	public async Task<R> Add([FromBody] TestTreeBo bo)
 	{
 		return ToAjax(await testTreeService.InsertByBoAsync(bo));
 	}
@@ -90,7 +90,7 @@ public class TestTreeController(
 	// Java 原注解 @Validated(EditGroup.class)：C# 端无分组校验，需自行校验
 	[SaCheckPermission("demo:tree:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] TestTreeBo bo)
+	public async Task<R> Edit([FromBody] TestTreeBo bo)
 	{
 		return ToAjax(await testTreeService.UpdateByBoAsync(bo));
 	}
@@ -105,7 +105,7 @@ public class TestTreeController(
 	// Spring 支持 1,2,3 形式，ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("demo:tree:remove")]
 	[HttpDelete("{ids}")]
-	public async Task<CommonResult> Remove([FromRoute] string ids)
+	public async Task<R> Remove([FromRoute] string ids)
 	{
 		return ToAjax(await testTreeService.DeleteWithValidByIdsAsync(ParseLongList(ids), true));
 	}
@@ -115,9 +115,9 @@ public class TestTreeController(
 	/// </summary>
 	/// <param name="flag">是否成功</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(bool flag)
+	private static R ToAjax(bool flag)
 	{
-		return CommonResult.CreateDbUpdate(flag ? 1 : 0);
+		return R.CreateDbUpdate(flag ? 1 : 0);
 	}
 
 	/// <summary>

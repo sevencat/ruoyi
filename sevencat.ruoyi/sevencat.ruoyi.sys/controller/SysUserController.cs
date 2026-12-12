@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using MiniExcelLibs;
 using sevencat.common;
@@ -44,19 +44,19 @@ public class SysUserController(
 	/// <returns>当前登录用户信息、角色与权限集合</returns>
 	// Java 原注解 @GetMapping("/getInfo")：Java 此处无 @SaCheckPermission，登录即可访问
 	[HttpGet("getInfo")]
-	public async Task<CommonResult<UserInfoVo>> GetInfo()
+	public async Task<R<UserInfoVo>> GetInfo()
 	{
 		var loginUser = await loginService.GetLoginUser();
 		if (loginUser == null)
 		{
-			return CommonResult.Fail("没有权限访问用户数据!");
+			return R.Fail("没有权限访问用户数据!");
 		}
 
 		// Java 用 DataPermissionHelper.ignore 忽略数据权限，C# 端无数据权限设施，无需处理
 		var user = await userService.SelectUserById(loginUser.UserId.Value);
 		if (user == null)
 		{
-			return CommonResult.Fail("没有权限访问用户数据!");
+			return R.Fail("没有权限访问用户数据!");
 		}
 
 		var userInfoVo = new UserInfoVo
@@ -65,7 +65,7 @@ public class SysUserController(
 			Permissions = loginUser.MenuPermission,
 			Roles = loginUser.RolePermission
 		};
-		return userInfoVo.ToCommonResult();
+		return userInfoVo.ToR();
 	}
 
 	/// <summary>
@@ -77,7 +77,7 @@ public class SysUserController(
 	[SaCheckPermission("system:user:query")]
 	[HttpGet]
 	[HttpGet("{userId:long}")]
-	public async Task<CommonResult<SysUserInfoVo>> GetInfoByUserId([FromRoute] long? userId)
+	public async Task<R<SysUserInfoVo>> GetInfoByUserId([FromRoute] long? userId)
 	{
 		var userInfoVo = new SysUserInfoVo();
 		if (userId.HasValue)
@@ -101,7 +101,7 @@ public class SysUserController(
 		var roles = await roleService.SelectRoleList(roleBo);
 		// 非超管查询时过滤掉超管角色（对应 Java 的 StreamUtils.filter）
 		userInfoVo.Roles = IsSuperAdmin(userId) ? roles : roles.Where(r => !r.IsSuperAdmin()).ToList();
-		return userInfoVo.ToCommonResult();
+		return userInfoVo.ToR();
 	}
 
 	/// <summary>
@@ -112,11 +112,11 @@ public class SysUserController(
 	/// <returns>用户分页列表</returns>
 	[SaCheckPermission("system:user:list")]
 	[HttpGet("list")]
-	public async Task<CommonResult<PageResult<SysUserVo>>> List([FromQuery] SysUserBo user,
+	public async Task<R<PageResult<SysUserVo>>> List([FromQuery] SysUserBo user,
 		[FromQuery] PageQuery2 pageQuery)
 	{
 		var itemlst = await userService.SelectPageUserList(user, pageQuery);
-		return itemlst.ToCommonResult();
+		return itemlst.ToR();
 	}
 
 	/// <summary>
@@ -126,9 +126,9 @@ public class SysUserController(
 	/// <returns>用户列表</returns>
 	[SaCheckPermission("system:user:list")]
 	[HttpGet("list/dept/{deptId:long}")]
-	public async Task<CommonResult<List<SysUserVo>>> ListByDept([FromRoute] long deptId)
+	public async Task<R<List<SysUserVo>>> ListByDept([FromRoute] long deptId)
 	{
-		return (await userService.SelectUserListByDept(deptId)).ToCommonResult();
+		return (await userService.SelectUserListByDept(deptId)).ToR();
 	}
 
 	/// <summary>
@@ -141,11 +141,11 @@ public class SysUserController(
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("system:user:query")]
 	[HttpGet("optionselect")]
-	public async Task<CommonResult<List<SysUserVo>>> Optionselect([FromQuery] string userIds,
+	public async Task<R<List<SysUserVo>>> Optionselect([FromQuery] string userIds,
 		[FromQuery] long? deptId)
 	{
 		// Java 原注解 @DataPermission：C# 端无数据权限设施，未实现
-		return (await userService.SelectUserByIds(ParseLongList(userIds), deptId)).ToCommonResult();
+		return (await userService.SelectUserByIds(ParseLongList(userIds), deptId)).ToR();
 	}
 
 	/// <summary>
@@ -157,22 +157,22 @@ public class SysUserController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:user:add")]
 	[HttpPost]
-	public async Task<CommonResult> Add([FromBody] SysUserBo user)
+	public async Task<R> Add([FromBody] SysUserBo user)
 	{
 		await deptService.CheckDeptDataScope(user.DeptId);
 		if (!await userService.CheckUserNameUnique(user))
 		{
-			return CommonResult.Fail($"新增用户'{user.UserName}'失败，登录账号已存在");
+			return R.Fail($"新增用户'{user.UserName}'失败，登录账号已存在");
 		}
 
 		if (user.PhoneNumber.IsNotNullOrWhiteSpace() && !await userService.CheckPhoneUnique(user))
 		{
-			return CommonResult.Fail($"新增用户'{user.UserName}'失败，手机号码已存在");
+			return R.Fail($"新增用户'{user.UserName}'失败，手机号码已存在");
 		}
 
 		if (user.Email.IsNotNullOrWhiteSpace() && !await userService.CheckEmailUnique(user))
 		{
-			return CommonResult.Fail($"新增用户'{user.UserName}'失败，邮箱账号已存在");
+			return R.Fail($"新增用户'{user.UserName}'失败，邮箱账号已存在");
 		}
 
 		user.Password = BC.HashPassword(user.Password);
@@ -188,24 +188,24 @@ public class SysUserController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:user:edit")]
 	[HttpPut]
-	public async Task<CommonResult> Edit([FromBody] SysUserBo user)
+	public async Task<R> Edit([FromBody] SysUserBo user)
 	{
 		userService.CheckUserAllowed(user.UserId);
 		await userService.CheckUserDataScope(user.UserId);
 		await deptService.CheckDeptDataScope(user.DeptId);
 		if (!await userService.CheckUserNameUnique(user))
 		{
-			return CommonResult.Fail($"修改用户'{user.UserName}'失败，登录账号已存在");
+			return R.Fail($"修改用户'{user.UserName}'失败，登录账号已存在");
 		}
 
 		if (user.PhoneNumber.IsNotNullOrWhiteSpace() && !await userService.CheckPhoneUnique(user))
 		{
-			return CommonResult.Fail($"修改用户'{user.UserName}'失败，手机号码已存在");
+			return R.Fail($"修改用户'{user.UserName}'失败，手机号码已存在");
 		}
 
 		if (user.Email.IsNotNullOrWhiteSpace() && !await userService.CheckEmailUnique(user))
 		{
-			return CommonResult.Fail($"修改用户'{user.UserName}'失败，邮箱账号已存在");
+			return R.Fail($"修改用户'{user.UserName}'失败，邮箱账号已存在");
 		}
 
 		return ToAjax(await userService.UpdateUser(user));
@@ -221,13 +221,13 @@ public class SysUserController(
 	// ASP.NET 的 long[] 只认可重复键，这里按字符串接收后自行切分
 	[SaCheckPermission("system:user:remove")]
 	[HttpDelete("{userIds}")]
-	public async Task<CommonResult> Remove([FromRoute] string userIds)
+	public async Task<R> Remove([FromRoute] string userIds)
 	{
 		var ids = ParseLongList(userIds).ToArray();
 		var loginUser = await loginService.GetLoginUser();
 		if (loginUser?.UserId is { } loginUserId && ids.Contains(loginUserId))
 		{
-			return CommonResult.Fail("当前用户不能删除");
+			return R.Fail("当前用户不能删除");
 		}
 
 		return ToAjax(await userService.DeleteUserByIds(ids));
@@ -243,7 +243,7 @@ public class SysUserController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:user:resetPwd")]
 	[HttpPut("resetPwd")]
-	public async Task<CommonResult> ResetPwd([FromBody] SysUserBo user)
+	public async Task<R> ResetPwd([FromBody] SysUserBo user)
 	{
 		userService.CheckUserAllowed(user.UserId);
 		await userService.CheckUserDataScope(user.UserId);
@@ -260,7 +260,7 @@ public class SysUserController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:user:edit")]
 	[HttpPut("changeStatus")]
-	public async Task<CommonResult> ChangeStatus([FromBody] SysUserBo user)
+	public async Task<R> ChangeStatus([FromBody] SysUserBo user)
 	{
 		userService.CheckUserAllowed(user.UserId);
 		await userService.CheckUserDataScope(user.UserId);
@@ -276,17 +276,17 @@ public class SysUserController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:user:edit")]
 	[HttpGet("unlock/{userId:long}")]
-	public async Task<CommonResult> Unlock([FromRoute] long userId)
+	public async Task<R> Unlock([FromRoute] long userId)
 	{
 		var user = await userService.SelectUserById(userId);
 		if (user == null)
 		{
-			return CommonResult.Fail("用户不存在");
+			return R.Fail("用户不存在");
 		}
 
 		// Java 用 RedisUtils 清除 CacheNames.PWD_ERR_CNT_KEY + userName 的密码错误次数并置 isUnlock = true；
 		// C# 端 LoginService 尚未实现密码错误次数计数，故此处无可清除的计数
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -296,7 +296,7 @@ public class SysUserController(
 	/// <returns>用户及其可授权角色信息</returns>
 	[SaCheckPermission("system:user:query")]
 	[HttpGet("authRole/{userId:long}")]
-	public async Task<CommonResult<SysUserInfoVo>> AuthRole([FromRoute] long userId)
+	public async Task<R<SysUserInfoVo>> AuthRole([FromRoute] long userId)
 	{
 		await userService.CheckUserDataScope(userId);
 		var user = await userService.SelectUserById(userId);
@@ -307,7 +307,7 @@ public class SysUserController(
 			User = user,
 			Roles = IsSuperAdmin(userId) ? roles : roles.Where(r => !r.IsSuperAdmin()).ToList()
 		};
-		return userInfoVo.ToCommonResult();
+		return userInfoVo.ToR();
 	}
 
 	/// <summary>
@@ -320,11 +320,11 @@ public class SysUserController(
 	// Java 原注解 @RepeatSubmit：C# 端无重复提交拦截，未实现
 	[SaCheckPermission("system:user:edit")]
 	[HttpPut("authRole")]
-	public async Task<CommonResult> InsertAuthRole([FromQuery] long userId, [FromQuery] string roleIds)
+	public async Task<R> InsertAuthRole([FromQuery] long userId, [FromQuery] string roleIds)
 	{
 		await userService.CheckUserDataScope(userId);
 		await userService.InsertUserAuth(userId, ParseLongList(roleIds).ToArray());
-		return CommonResult.Ok();
+		return R.Ok();
 	}
 
 	/// <summary>
@@ -363,11 +363,11 @@ public class SysUserController(
 	// C# 端先用 MiniExcel 解析出列表，再把监听器逻辑交给 SysUserService.ImportUser
 	[SaCheckPermission("system:user:import")]
 	[HttpPost("importData")]
-	public async Task<CommonResult> ImportData([FromForm] IFormFile file, [FromForm] bool updateSupport = false)
+	public async Task<R> ImportData([FromForm] IFormFile file, [FromForm] bool updateSupport = false)
 	{
 		if (file == null)
 		{
-			return CommonResult.Fail("导入文件不能为空");
+			return R.Fail("导入文件不能为空");
 		}
 
 		// MiniExcel 读取需要可随机访问的流，先整体拷进内存
@@ -378,7 +378,7 @@ public class SysUserController(
 		var userList = MiniExcel.Query<SysUserImportVo>(stream, hasHeader: true).ToList();
 
 		var analysis = await userService.ImportUser(userList, updateSupport, await loginService.GetLoginuid());
-		return CommonResult.Ok(analysis);
+		return R.Ok(analysis);
 	}
 
 	/// <summary>
@@ -389,9 +389,9 @@ public class SysUserController(
 	// Java 原注解 @GetMapping("/deptTree")
 	[SaCheckPermission("system:user:list")]
 	[HttpGet("deptTree")]
-	public async Task<CommonResult<List<TreeSelectNode<TSysDept>>>> DeptTree([FromQuery] SysDeptBo dept)
+	public async Task<R<List<TreeSelectNode<TSysDept>>>> DeptTree([FromQuery] SysDeptBo dept)
 	{
-		return (await deptService.SelectDeptTreeList(dept)).ToCommonResult();
+		return (await deptService.SelectDeptTreeList(dept)).ToR();
 	}
 
 	/// <summary>
@@ -409,9 +409,9 @@ public class SysUserController(
 	/// </summary>
 	/// <param name="rows">影响行数</param>
 	/// <returns>操作结果</returns>
-	private static CommonResult ToAjax(int rows)
+	private static R ToAjax(int rows)
 	{
-		return CommonResult.CreateDbUpdate(rows);
+		return R.CreateDbUpdate(rows);
 	}
 
 	/// <summary>

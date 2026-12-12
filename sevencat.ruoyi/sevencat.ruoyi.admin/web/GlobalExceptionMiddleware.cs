@@ -1,4 +1,4 @@
-﻿using sevencat.common;
+using sevencat.common;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.exception;
 
@@ -24,7 +24,7 @@ public class GlobalExceptionMiddleware
 		{
 			var msg = bex.BuildMessage();
 			Log.Error(bex, "业务异常:{0}", msg);
-			await WriteJsonAsync(context, CommonResult.Fail(ResultCode.GLOBAL_ERROR, "异常:" + msg));
+			await WriteJsonAsync(context, R.Fail(ResultCode.GLOBAL_ERROR, "异常:" + msg));
 		}
 		catch (CommonException ce)
 		{
@@ -34,7 +34,7 @@ public class GlobalExceptionMiddleware
 		catch (Exception ex)
 		{
 			Log.Error(ex, "未处理异常:{0}", ex.Message);
-			await WriteJsonAsync(context, CommonResult.Fail(ResultCode.GLOBAL_ERROR, "异常:" + ex.Message));
+			await WriteJsonAsync(context, R.Fail(ResultCode.GLOBAL_ERROR, "异常:" + ex.Message));
 		}
 	}
 
