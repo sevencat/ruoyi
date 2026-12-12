@@ -52,6 +52,8 @@ public static class SysDbInitializer
 		if (HasData(fsql))
 		{
 			Log.Info("数据库已有数据，跳过初始化");
+			// 已有库不会走下面的全量建表，但后续版本新增的列仍需补齐（见 EnsureMessageSchema）
+			EnsureSchemaForExistingDb(fsql);
 			return;
 		}
 
@@ -114,6 +116,38 @@ public static class SysDbInitializer
 	private static bool HasData(IFreeSql fsql)
 	{
 		return fsql.DbFirst.ExistsTable(ProbeTable) && fsql.Select<TSysUser>().Any();
+	}
+
+	/// <summary>
+	/// 对已有数据的库补齐后续版本新增的列/索引。
+	/// </summary>
+	/// <param name="fsql">FreeSql 实例</param>
+	/// <remarks>
+	/// <para>
+	/// 只处理 <see cref="TSysMessage"/> 这张纯日志表：消息可随时丢弃，即使同步过程出问题
+	/// 也不会影响业务数据。其余业务表仍遵循「已有数据不碰结构」的既有约定。
+	/// </para>
+	/// <para>
+	/// FreeSql 的 SyncStructure 是幂等的：已存在的列/索引不会重复创建，只会补缺失项。
+	/// </para>
+	/// </remarks>
+	private static void EnsureSchemaForExistingDb(IFreeSql fsql)
+	{
+		try
+		{
+			if (!fsql.DbFirst.ExistsTable("sys_message"))
+			{
+				return;
+			}
+
+			fsql.CodeFirst.SyncStructure<TSysMessage>();
+			Log.Info("sys_message 表结构同步完成（补齐 ref_id 等新增列）");
+		}
+		catch (Exception ex)
+		{
+			// 同步失败不应阻断启动：消息表只影响消息盒子，不阻塞登录与业务功能
+			Log.Warn(ex, "sys_message 表结构同步失败，消息盒子的业务关联清理功能将不可用");
+		}
 	}
 
 	/// <summary>

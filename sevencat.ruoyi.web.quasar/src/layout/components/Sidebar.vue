@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter, type RouteRecordRaw } from 'vue-router';
-import appLogo from '@/assets/logo/logo.png';
+import appLogo from '@/assets/logo/logo.svg';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import SidebarItem from './SidebarItem.vue';
@@ -31,7 +31,8 @@ const router = useRouter();
 const permissionStore = usePermissionStore();
 const settingsStore = useSettingsStore();
 
-const appTitle = import.meta.env.VITE_APP_TITLE || 'RuoYi';
+/** 侧边栏放短名（完整标题太长会被省略号截断） */
+const appTitle = import.meta.env.VITE_APP_LOGO_TITLE || 'RuoyiSharp';
 
 /**
  * 侧边菜单数据源
@@ -80,9 +81,14 @@ const goHome = () => {
 }
 
 .sidebar-logo__title {
+	flex: 1;
+	min-width: 0;
 	font-size: 15px;
 	font-weight: 600;
 	color: #fff;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .sidebar-scroll {

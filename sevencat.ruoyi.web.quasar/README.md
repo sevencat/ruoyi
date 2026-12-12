@@ -179,8 +179,11 @@ pages/error/not-implemented.vue       页面缺失兜底
 2. **第三方登录**：后端无 `social` 端点，`thirdParty` 页面已裁掉。
 3. **OSS 配置管理页**：后端只有 `SysOssConfigBo/Vo`，无控制器，配置来自 `appsettings.json`，未实现。
 4. **租户**：`LoginBody` 无 `tenantId` 字段，未实现。
-5. **账号解锁**：后端 `/system/user/unlock/{userId}` 是空实现（注释写明「C# 端 LoginService
-   尚未实现密码错误次数计数」），前端调用成功但实际不解锁。
+
+> 已修复项（原为限制，现可用）：
+> - **账号解锁**：`/system/user/unlock/{userId}` 与 `/monitor/logininfo/unlock/{userName}` 均已实现，
+>   会清除账号的密码错误计数。计数上限由 `appsettings.json` 的 `user.password.maxRetryCount` 控制（默认 5）。
+> - **公告消息联动**：公告新增/修改/删除会同步维护 `sys_message` 中的对应消息，不再产生孤儿消息。
 
 ---
 

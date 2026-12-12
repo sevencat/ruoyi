@@ -38,6 +38,15 @@ public class PushPayloadDTO
 	public string Path { get; set; }
 
 	/// <summary>
+	/// 业务主键
+	/// </summary>
+	/// <remarks>
+	/// 标记该消息由哪条业务数据产生（如公告的 noticeId）。
+	/// 业务数据被删除或修改时，可据此反向清理/同步 sys_message 中的对应消息。
+	/// </remarks>
+	public long? RefId { get; set; }
+
+	/// <summary>
 	/// 时间戳
 	/// </summary>
 	public long? Timestamp { get; set; }
@@ -88,6 +97,24 @@ public class PushPayloadDTO
 	{
 		var payload = Of(type, source, message, data);
 		payload.Path = path;
+		return payload;
+	}
+
+	/// <summary>
+	/// 构建带业务主键的推送消息体
+	/// </summary>
+	/// <param name="type">消息类型枚举</param>
+	/// <param name="source">消息来源枚举</param>
+	/// <param name="message">文本消息</param>
+	/// <param name="data">扩展数据</param>
+	/// <param name="path">前端跳转路径</param>
+	/// <param name="refId">业务主键（如公告 noticeId），用于业务数据删除/修改时反向同步消息</param>
+	/// <returns>推送消息体</returns>
+	public static PushPayloadDTO Of(PushTypeEnum? type, PushSourceEnum? source, string message, object data,
+		string path, long? refId)
+	{
+		var payload = Of(type, source, message, data, path);
+		payload.RefId = refId;
 		return payload;
 	}
 }

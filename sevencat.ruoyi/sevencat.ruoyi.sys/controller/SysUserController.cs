@@ -284,8 +284,9 @@ public class SysUserController(
 			return R.Fail("用户不存在");
 		}
 
-		// Java 用 RedisUtils 清除 CacheNames.PWD_ERR_CNT_KEY + userName 的密码错误次数并置 isUnlock = true；
-		// C# 端 LoginService 尚未实现密码错误次数计数，故此处无可清除的计数
+		// 清除该账号的密码错误计数（对应 Java 的 RedisUtils.deleteObject(CacheNames.PWD_ERR_CNT_KEY + userName)）
+		// 计数由 LoginService 在密码校验失败时累加、登录成功时清零。
+		await loginService.ClearPasswordErrorCount(user.UserName);
 		return R.Ok();
 	}
 

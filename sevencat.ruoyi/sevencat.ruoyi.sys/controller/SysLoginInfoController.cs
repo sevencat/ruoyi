@@ -15,12 +15,11 @@ namespace sevencat.ruoyi.sys.controller;
 /// <summary>
 /// 系统访问记录（对应 Java 的 <c>SysLoginInfoController</c>）
 /// </summary>
-// Java 端还有 @SaCheckPermission("monitor:logininfor:unlock") 的账号解锁接口，
-// 用于清除 pwd_err_cnt 缓存；本项目登录暂无密码重试锁定逻辑，故未实现
 [ApiController]
 [Route("/api/monitor/logininfo")]
 public class SysLoginInfoController(
 	SysLoginInfoService loginInfoService,
+	LoginService loginService,
 	ExcelDictFormatConverter dictFormatConverter)
 {
 	/// <summary>
@@ -82,6 +81,46 @@ public class SysLoginInfoController(
 	public async Task<R> Clean()
 	{
 		return ToAjax(await loginInfoService.CleanLoginInfo());
+	}
+
+	/// <summary>
+	/// 账号解锁：清除指定账号的密码错误计数。
+	/// </summary>
+	/// <param name="userName">登录账号</param>
+	/// <returns>操作结果</returns>
+	/// <remarks>
+	/// 对应 Java 的 <c>GET /monitor/logininfor/unlock/{userName}</c>。
+	/// 支持逗号分隔的多个账号，与前端批量解锁保持一致。
+	/// </remarks>
+	[Log("账户解锁", BusinessTypeEnum.Other)]
+	[SaCheckPermission("monitor:logininfor:unlock")]
+	[HttpGet("unlock/{userName}")]
+	public async Task<R> Unlock([FromRoute] string userName)
+	{
+		if (userName.IsNullOrWhiteSpace())
+		{
+			return R.Fail("账号不能为空");
+		}
+
+		var userNames = userName
+			.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		if (userNames.Length == 0)
+		{
+			return R.Fail("账号不能为空");
+		}
+
+		foreach (var name in userNames)
+		{
+			// 与 Java 版一致：超级管理员账号不允许通过该入口解锁
+			if (name == "admin")
+			{
+				return R.Fail("不允许解锁超级管理员账户");
+			}
+
+			await loginService.ClearPasswordErrorCount(name);
+		}
+
+		return R.Ok();
 	}
 
 	/// <summary>

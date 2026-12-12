@@ -15,7 +15,7 @@
 					<span class="brand-logo__text">{{ appShortTitle }}</span>
 				</div>
 
-				<h1 class="brand-title">企业级后台管理系统</h1>
+				<h1 class="brand-title">{{ appTitle }}</h1>
 				<p class="brand-desc">
 					动态菜单、细粒度权限、多主题布局，一套可复用的管理工作台。
 					<br />
@@ -145,13 +145,14 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Notify } from 'quasar';
 import { to } from 'await-to-js';
-import appLogo from '@/assets/logo/logo.png';
+import appLogo from '@/assets/logo/logo.svg';
 import { getCodeImg } from '@/api/login';
 import type { LoginData } from '@/api/types';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
 
-const appShortTitle = 'RuoYi-Vue-Plus';
+const appTitle = import.meta.env.VITE_APP_TITLE || 'RuoyiSharp 后台管理系统';
+const appShortTitle = import.meta.env.VITE_APP_LOGO_TITLE || 'RuoyiSharp';
 const currentYear = new Date().getFullYear();
 
 const highlights = [

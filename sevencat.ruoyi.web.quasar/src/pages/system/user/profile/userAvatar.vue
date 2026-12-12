@@ -8,7 +8,7 @@
 					<vue-cropper
 						v-if="visible"
 						ref="cropper"
-						:img="options.img"
+						:img="cropImg"
 						:info="true"
 						:auto-crop="options.autoCrop"
 						:auto-crop-width="options.autoCropWidth"
@@ -78,6 +78,8 @@ const visible = ref(false);
 const title = ref('修改头像');
 const fileInput = ref<HTMLInputElement>();
 const cropper = ref<any>({});
+/** 传给裁剪组件的图片（SVG 会被栅格化成 PNG，见 ensureRaster） */
+const cropImg = ref<string>('');
 
 const options = reactive<Options>({
 	img: userStore.avatar,
@@ -102,7 +104,64 @@ const editCropper = () => {
 	open.value = true;
 };
 
-const modalOpened = () => {
+/**
+ * 判断是否为 SVG 图片
+ */
+const isSvgSource = (src: unknown) => {
+	if (typeof src !== 'string' || !src) return false;
+	return src.startsWith('data:image/svg') || /\.svg(\?|$)/i.test(src);
+};
+
+/**
+ * 把 SVG 栅格化为 PNG data URL
+ *
+ * vue-cropper 内部会读取图片字节做 EXIF 解析（getData / orientation），
+ * 遇到 SVG 时解析失败会直接放弃，导致裁剪区空白、<img src> 为空。
+ * 因此进入裁剪前先统一转成 PNG（默认头像就是 SVG）。
+ */
+const rasterizeSvg = (src: string, size = 512): Promise<string> => {
+	return new Promise((resolve, reject) => {
+		const img = new Image();
+		img.crossOrigin = 'anonymous';
+		img.onload = () => {
+			try {
+				const canvas = document.createElement('canvas');
+				canvas.width = size;
+				canvas.height = size;
+				const ctx = canvas.getContext('2d');
+				if (!ctx) {
+					reject(new Error('canvas 2d context unavailable'));
+					return;
+				}
+				// 保持原图比例居中绘制，避免非正方形的 SVG 被拉伸
+				const ratio = Math.min(size / (img.width || size), size / (img.height || size));
+				const w = (img.width || size) * ratio;
+				const h = (img.height || size) * ratio;
+				ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+				resolve(canvas.toDataURL('image/png'));
+			} catch (e) {
+				reject(e);
+			}
+		};
+		img.onerror = () => reject(new Error('图片加载失败'));
+		img.src = src;
+	});
+};
+
+/** 裁剪组件只接受位图：SVG 先栅格化，其余原样返回 */
+const ensureRaster = async (src: string) => {
+	if (!isSvgSource(src)) return src;
+	try {
+		return await rasterizeSvg(src);
+	} catch {
+		// 栅格化失败时仍返回原值，交给裁剪组件自行报错
+		return src;
+	}
+};
+
+const modalOpened = async () => {
+	// 先准备好位图再挂载裁剪组件，避免 cropper 拿到 SVG 后静默失败
+	cropImg.value = await ensureRaster(options.img);
 	visible.value = true;
 };
 
@@ -113,7 +172,7 @@ const changeScale = (num: number) => cropper.value.changeScale(num || 1);
 /** 触发原生文件选择（替代 el-upload 的 before-upload） */
 const pickFile = () => fileInput.value?.click();
 
-const onFileChange = (event: Event) => {
+const onFileChange = async (event: Event) => {
 	const input = event.target as HTMLInputElement;
 	const file = input.files?.[0];
 	if (!file) return;
@@ -123,9 +182,12 @@ const onFileChange = (event: Event) => {
 	}
 	const reader = new FileReader();
 	reader.readAsDataURL(file);
-	reader.onload = () => {
-		options.img = reader.result;
+	reader.onload = async () => {
+		const source = String(reader.result || '');
+		options.img = source;
 		options.fileName = file.name;
+		// 用户也可能选到 SVG 文件，同样先栅格化再交给裁剪组件
+		cropImg.value = await ensureRaster(source);
 	};
 	// 允许重复选择同一文件
 	input.value = '';

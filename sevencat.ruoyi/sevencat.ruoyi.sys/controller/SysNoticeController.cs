@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using sevencat.common;
 using sevencat.common.entity;
@@ -79,13 +80,15 @@ public class SysNoticeController(
 		};
 
 		// Java 为 messageService.publishAll(...)，即「写入 sys_message + PushHelper 推送在线用户」；
-		// C# 端暂无 SSE / WebSocket 推送设施，仅把公告写入消息盒子，前端通过消息盒子接口读取
+		// C# 端暂无 SSE / WebSocket 推送设施，仅把公告写入消息盒子，前端通过消息盒子接口读取。
+		// 传入 noticeId 作为 RefId：公告后续被删除/修改时据此反向清理或同步消息，避免出现孤儿消息。
 		await messageService.PublishAll(PushPayloadDTO.Of(
 			PushTypeEnum.Notice,
 			PushSourceEnum.Notice,
 			$"[{type}] {notice.NoticeTitle}",
 			data,
-			$"/system/notice?noticeId={notice.NoticeId}"));
+			$"/system/notice?noticeId={notice.NoticeId}",
+			notice.NoticeId));
 
 		return R.Ok();
 	}
@@ -101,7 +104,15 @@ public class SysNoticeController(
 	[HttpPut]
 	public async Task<R> Edit([FromBody] SysNoticeBo notice)
 	{
-		return ToAjax(await noticeService.UpdateNotice(notice));
+		var rows = await noticeService.UpdateNotice(notice);
+		if (rows <= 0)
+		{
+			return ToAjax(rows);
+		}
+
+		// 公告改完同步刷新消息盒子里的对应消息，否则标题/正文会停留在旧值
+		await SyncMessageOfNotice(notice);
+		return ToAjax(rows);
 	}
 
 	/// <summary>
@@ -116,7 +127,48 @@ public class SysNoticeController(
 	[HttpDelete("{noticeIds}")]
 	public async Task<R> Remove([FromRoute] string noticeIds)
 	{
-		return ToAjax(await noticeService.DeleteNoticeByIds(ParseLongList(noticeIds)));
+		var ids = ParseLongList(noticeIds);
+		var rows = await noticeService.DeleteNoticeByIds(ids);
+		if (rows <= 0)
+		{
+			return ToAjax(rows);
+		}
+
+		// 公告删除后清理消息盒子里对应消息，避免点开跳到已不存在的详情页
+		await messageService.DeleteByRefIds(SysMessageService.CATEGORY_NOTICE, ids);
+		return ToAjax(rows);
+	}
+
+	/// <summary>
+	/// 按公告当前内容刷新消息盒子中的对应消息
+	/// </summary>
+	/// <param name="notice">公告数据</param>
+	private async Task SyncMessageOfNotice(SysNoticeBo notice)
+	{
+		// 修改场景下 NoticeId 必然有值，这里仅作防御
+		if (notice.NoticeId is not { } noticeId)
+		{
+			return;
+		}
+
+		var type = await dictService.SelectDictLabel("sys_notice_type", notice.NoticeType);
+		var data = new Dictionary<string, object>(6)
+		{
+			["noticeType"] = notice.NoticeType,
+			["noticeTypeLabel"] = type,
+			["noticeTitle"] = notice.NoticeTitle,
+			["noticeId"] = noticeId,
+			["noticeContent"] = notice.NoticeContent,
+			["status"] = notice.Status
+		};
+
+		await messageService.UpdateByRefId(
+			SysMessageService.CATEGORY_NOTICE,
+			noticeId,
+			"通知公告消息",
+			$"[{type}] {notice.NoticeTitle}",
+			notice.NoticeContent,
+			JsonSerializer.Serialize(data));
 	}
 
 	/// <summary>

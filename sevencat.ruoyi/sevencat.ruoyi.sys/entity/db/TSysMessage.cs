@@ -9,6 +9,7 @@ namespace sevencat.ruoyi.sys.entity.db;
 /// </summary>
 [Table(Name = "sys_message")]
 [Index("idx_sys_message_category_time", "Category,CreateTime")]
+[Index("idx_sys_message_ref", "Category,RefId")]
 public class TSysMessage : TBaseEntity
 {
 	/// <summary>
@@ -71,4 +72,14 @@ public class TSysMessage : TBaseEntity
 	/// </summary>
 	[Column(Name = "send_user_ids", StringLength = 2000, IsNullable = false)]
 	public string SendUserIds { get; set; } = "0";
+
+	/// <summary>
+	/// 业务主键
+	/// </summary>
+	/// <remarks>
+	/// 消息由哪条业务数据产生（如公告的 noticeId），用于业务数据删除/修改时反向清理或同步消息。
+	/// 为空表示该消息不绑定具体业务主键（如纯系统广播）。
+	/// </remarks>
+	[Column(Name = "ref_id", IsNullable = true)]
+	public long? RefId { get; set; }
 }

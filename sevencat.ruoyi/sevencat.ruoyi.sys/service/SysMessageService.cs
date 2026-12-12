@@ -219,7 +219,59 @@ public class SysMessageService(
 			DataJson = payload.Data == null ? null : JsonSerializer.Serialize(payload.Data),
 			Path = payload.Path,
 			// 全局广播（对应 Java 的 CollUtil.isEmpty(userIds) ? GLOBAL_USER_IDS : ...）
-			SendUserIds = GLOBAL_USER_IDS
+			SendUserIds = GLOBAL_USER_IDS,
+			// 业务主键：业务数据删除/修改时据此反向同步消息
+			RefId = payload.RefId
 		};
+	}
+
+	/// <summary>
+	/// 按业务主键批量删除消息（业务数据被删除时调用）
+	/// </summary>
+	/// <param name="category">消息分类</param>
+	/// <param name="refIds">业务主键集合</param>
+	/// <returns>影响行数</returns>
+	/// <remarks>
+	/// 对应「删除公告时同步清理消息盒子里的对应消息」。仅删除绑定到这些业务主键的消息，
+	/// 手工补录或其他来源的消息不受影响。
+	/// </remarks>
+	public async Task<int> DeleteByRefIds(string category, List<long> refIds)
+	{
+		if (refIds == null || refIds.Count == 0)
+		{
+			return 0;
+		}
+
+		return await fsql.Delete<TSysMessage>()
+			.Where(m => m.Category == category && m.RefId != null && refIds.Contains(m.RefId.Value))
+			.ExecuteAffrowsAsync();
+	}
+
+	/// <summary>
+	/// 按业务主键同步更新消息内容（业务数据被修改时调用）
+	/// </summary>
+	/// <param name="category">消息分类</param>
+	/// <param name="refId">业务主键</param>
+	/// <param name="title">新标题（为空则不修改）</param>
+	/// <param name="message">新摘要（为空则不修改）</param>
+	/// <param name="content">新正文（为空则不修改）</param>
+	/// <param name="dataJson">新的扩展数据 JSON（为空则不修改）</param>
+	/// <returns>影响行数</returns>
+	/// <remarks>
+	/// 只更新仍存在的消息；若该公告当初未产生消息（例如修改的是历史数据），不会新增消息。
+	/// </remarks>
+	public async Task<int> UpdateByRefId(string category, long refId, string title, string message, string content,
+		string dataJson)
+	{
+		var update = fsql.Update<TSysMessage>()
+			.Where(m => m.Category == category && m.RefId == refId);
+
+		update = update
+			.SetIf(title.IsNotNullOrWhiteSpace(), m => m.Title, title)
+			.SetIf(message.IsNotNullOrWhiteSpace(), m => m.Message, message)
+			.SetIf(content != null, m => m.Content, content)
+			.SetIf(dataJson.IsNotNullOrWhiteSpace(), m => m.DataJson, dataJson);
+
+		return await update.ExecuteAffrowsAsync();
 	}
 }

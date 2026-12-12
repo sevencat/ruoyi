@@ -7,6 +7,7 @@ using sevencat.ruoyi.common.constant;
 using sevencat.ruoyi.common.entity;
 using sevencat.ruoyi.common.exception.user;
 using sevencat.ruoyi.common.security;
+using sevencat.ruoyi.common.security.config;
 using sevencat.ruoyi.common.util;
 using sevencat.ruoyi.sys.dto;
 using sevencat.ruoyi.sys.entity;
@@ -24,6 +25,7 @@ public class LoginService(
 	IFreeSql fsql,
 	IHttpContextAccessor httpCtxAccessor,
 	CaptchaProperties captchaProperties,
+	PasswordProperties passwordProperties,
 	IFusionCache cache,
 	SysPermissionService sysPermissionService,
 	SysLoginInfoService loginInfoService) : ILoginService
@@ -67,11 +69,26 @@ public class LoginService(
 				throw new UserException("user.blocked", username);
 			}
 
+			// 密码错误次数超限校验（对应 Java 的 SysPasswordService.validate）。
+			// 必须先于密码校验：达到上限后即使密码正确也不允许登录，需管理员「解锁」。
+			var retryCount = await GetPasswordErrorCount(username);
+			if (retryCount >= passwordProperties.MaxRetryCount)
+			{
+				Log.Info("登录用户：{0} 密码错误次数已达上限 {1}，账号已锁定.", username, passwordProperties.MaxRetryCount);
+				throw new UserException("user.password.retry.limit.exceed", passwordProperties.MaxRetryCount);
+			}
+
 			if (!BC.Verify(pwd, dbuser.Password))
 			{
-				Log.Info("登录用户：{0} 密码错误.", username);
-				throw new UserException("user.password.retry.limit.exceed", username);
+				// 密码错误：累加计数后抛出「密码不正确」，而不是「次数超限」
+				await SetPasswordErrorCount(username, retryCount + 1);
+				Log.Info("登录用户：{0} 密码错误，当前错误次数 {1}/{2}.", username, retryCount + 1,
+					passwordProperties.MaxRetryCount);
+				throw new UserException("user.password.not.match", username);
 			}
+
+			// 登录成功，清除该账号的密码错误计数
+			await ClearPasswordErrorCount(username);
 
 			var loginUser = await BuildLoginUser(dbuser);
 			var token = Guid.NewGuid().ToString("N");
@@ -99,6 +116,51 @@ public class LoginService(
 				ex.BuildMessage());
 			throw;
 		}
+	}
+
+	/// <summary>
+	/// 构造密码错误次数缓存 key（对应 Java 的 <c>CacheNames.PWD_ERR_CNT_KEY + userName</c>）
+	/// </summary>
+	/// <param name="userName">登录账号</param>
+	/// <returns>缓存 key</returns>
+	private static string BuildPasswordErrorKey(string userName)
+	{
+		return GlobalConstants.PWD_ERR_CNT_KEY + userName;
+	}
+
+	/// <summary>
+	/// 读取账号当前的密码错误次数，无记录时返回 0
+	/// </summary>
+	/// <param name="userName">登录账号</param>
+	/// <returns>已累计的错误次数</returns>
+	private async Task<int> GetPasswordErrorCount(string userName)
+	{
+		var count = await cache.GetOrDefaultAsync<int>(BuildPasswordErrorKey(userName));
+		return count < 0 ? 0 : count;
+	}
+
+	/// <summary>
+	/// 写入账号的密码错误次数
+	/// </summary>
+	/// <param name="userName">登录账号</param>
+	/// <param name="count">错误次数</param>
+	private async Task SetPasswordErrorCount(string userName, int count)
+	{
+		await cache.SetAsync(BuildPasswordErrorKey(userName), count);
+	}
+
+	/// <summary>
+	/// 清除账号的密码错误次数（登录成功或管理员解锁时调用）
+	/// </summary>
+	/// <param name="userName">登录账号</param>
+	public async Task ClearPasswordErrorCount(string userName)
+	{
+		if (userName.IsNullOrWhiteSpace())
+		{
+			return;
+		}
+
+		await cache.RemoveAsync(BuildPasswordErrorKey(userName));
 	}
 
 	/// <summary>

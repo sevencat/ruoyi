@@ -31,4 +31,10 @@ public class GlobalConstants
 	 * 验证码 redis key
 	 */
 	public const string USER_TOKEN_KEY = GLOBAL_REDIS_KEY + "user_token:";
+
+	/**
+	 * 密码错误次数 redis key 前缀（对应 Java 的 CacheNames.PWD_ERR_CNT_KEY）
+	 * 完整 key 形如 global:pwd_err_cnt:admin
+	 */
+	public const string PWD_ERR_CNT_KEY = GLOBAL_REDIS_KEY + "pwd_err_cnt:";
 }

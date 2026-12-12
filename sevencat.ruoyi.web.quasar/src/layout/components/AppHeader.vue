@@ -79,7 +79,7 @@
 import { computed, inject, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
-import defaultAvatar from '@/assets/images/profile.jpg';
+import defaultAvatar from '@/assets/images/avatar.svg';
 import { NavTypeEnum } from '@/enums/NavTypeEnum';
 import { useAppStore } from '@/store/modules/app';
 import { useNoticeStore } from '@/store/modules/notice';

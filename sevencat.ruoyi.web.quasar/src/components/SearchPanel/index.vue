@@ -1,22 +1,19 @@
 <template>
-	<q-card v-show="show" flat bordered class="crud-search">
-		<div class="crud-search__head" @click="toggle">
-			<div class="crud-search__heading">
-				<span class="crud-search__kicker">Search Filters</span>
-				<span class="crud-search__title">{{ title }}</span>
-			</div>
-			<q-icon :name="show ? 'expand_less' : 'expand_more'" size="20px" class="crud-search__caret" />
+	<q-card flat bordered class="crud-search">
+		<!-- 头部始终可见：折叠后仍能点这里展开回来 -->
+		<div class="crud-search__head" :class="{ 'crud-search__head--clickable': collapsible }" @click="toggle">
+			<span class="crud-search__title">{{ title }}</span>
+			<q-icon v-if="collapsible" :name="show ? 'expand_less' : 'expand_more'" size="20px" class="crud-search__caret" />
 		</div>
 
-		<el-form ref="formRef" :model="model" :inline="true" class="crud-search__form">
+		<!-- 只折叠表单区域，头部保留，避免“折叠后再也点不开” -->
+		<el-form v-show="show" ref="formRef" :model="model" :inline="true" class="crud-search__form">
 			<slot />
 		</el-form>
 	</q-card>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-
 defineOptions({ name: 'SearchPanel' });
 
 /**
@@ -24,6 +21,8 @@ defineOptions({ name: 'SearchPanel' });
  *
  * 统一各列表页的“筛选条件”卡片外观与折叠交互，内部仍使用 Element Plus 的 el-form，
  * 这样 rules / resetFields / 校验行为与原项目完全一致。
+ *
+ * 折叠用 v-show 而非 v-if：el-form 实例始终存在，折叠状态下 resetFields 依然有效。
  */
 const props = withDefaults(
 	defineProps<{
@@ -53,7 +52,7 @@ defineExpose({ formRef });
 .crud-search {
 	border-radius: 12px;
 	background: #fff;
-	padding: 8px 16px 4px;
+	padding: 4px 16px 4px;
 	flex-shrink: 0;
 }
 
@@ -61,22 +60,13 @@ defineExpose({ formRef });
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 6px 0 10px;
-	cursor: pointer;
+	min-height: 38px;
+	padding: 6px 0;
 	user-select: none;
 }
 
-.crud-search__heading {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-}
-
-.crud-search__kicker {
-	font-size: 10px;
-	letter-spacing: 0.9px;
-	text-transform: uppercase;
-	color: #9aa7b4;
+.crud-search__head--clickable {
+	cursor: pointer;
 }
 
 .crud-search__title {
@@ -93,5 +83,6 @@ defineExpose({ formRef });
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0 8px;
+	padding-bottom: 2px;
 }
 </style>

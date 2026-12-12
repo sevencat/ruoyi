@@ -45,8 +45,9 @@
 							</q-chip>
 						</div>
 
-						<div class="row q-gutter-sm q-mt-md">
+						<div v-if="product.primaryUrl || product.secondaryUrl" class="row q-gutter-sm q-mt-md">
 							<q-btn
+								v-if="product.primaryUrl"
 								color="primary"
 								outline
 								dense
@@ -55,6 +56,7 @@
 								@click="goTarget(product.primaryUrl)"
 							/>
 							<q-btn
+								v-if="product.secondaryUrl"
 								flat
 								dense
 								no-caps
@@ -106,24 +108,24 @@ const stats = computed(() => [
 
 const products = [
 	{
-		name: 'RuoYi-Vue-Plus',
+		name: 'RuoyiSharp',
+		version: 'C# / ASP.NET Core',
+		summary: '本系统：前端 Quasar + vxe-table + Element Plus 混合栈，后端 C# 零改动直连，开箱即用。',
+		tags: ['Quasar 2', 'vxe-table', 'Vite 8', 'FreeSql'],
+		primaryLabel: '返回首页',
+		primaryUrl: '',
+		secondaryLabel: '',
+		secondaryUrl: ''
+	},
+	{
+		name: 'RuoYi-Vue-Plus（上游参考）',
 		version: 'v6.0.0',
-		summary: '面向分布式集群场景的后台管理系统，保持现有业务接口与权限逻辑，适合先完成前端壳升级。',
+		summary: '上游开源项目，本系统保留其业务接口、权限模型与菜单结构，便于对照与后续合并。',
 		tags: ['Vue 3', 'Element Plus', 'Spring Boot', 'Sa-Token'],
 		primaryLabel: '访问 GitHub',
 		primaryUrl: 'https://github.com/dromara/RuoYi-Vue-Plus',
 		secondaryLabel: '查看文档',
 		secondaryUrl: 'https://plus-doc.dromara.org/#/ruoyi-vue-plus/changlog'
-	},
-	{
-		name: 'sevencat.ruoyi（本项目）',
-		version: 'C# / ASP.NET Core',
-		summary: '以 Quasar 重写前端壳，表格使用 vxe-table，表单弹窗沿用 Element Plus，后端零改动直接运行。',
-		tags: ['Quasar 2', 'vxe-table', 'Vite 8', 'FreeSql'],
-		primaryLabel: '查看任务面板',
-		primaryUrl: '',
-		secondaryLabel: '前端源码',
-		secondaryUrl: ''
 	}
 ];
 

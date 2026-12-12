@@ -25,7 +25,14 @@
 		<!-- 主内容区 -->
 		<q-page-container class="app-main">
 			<router-view v-slot="{ Component, route: currentRoute }">
-				<transition name="fade-transform" mode="out-in">
+				<!--
+					注意：这里不能给 transition 加 mode="out-in"。
+					keep-alive 切走时会把旧组件 DOM 移入隐藏容器，导致旧组件的 leave 钩子
+					永远等不到 transitionend，mode="out-in" 便会一直卡在"等待离开"阶段，
+					新组件永远不插入 —— 表现为从页签切回已缓存页面时内容区空白。
+					去掉 mode 后进出动画同时进行，配合 keep-alive 才正常工作。
+				-->
+				<transition name="fade-transform">
 					<!-- 按 cachedViews 精确缓存：页签关闭后对应组件随之销毁 -->
 					<keep-alive :include="cachedViews">
 						<component :is="Component" :key="currentRoute.path" />
