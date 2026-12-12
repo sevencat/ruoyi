@@ -48,6 +48,15 @@ public class FSqlAop
 	const long DEFAULT_USER_ID = -1L;
 
 	/// <summary>
+	/// 审计抑制开关：为 true 时 <see cref="Handle"/> 直接跳过（雪花主键与审计字段都不回填）。
+	/// </summary>
+	/// <remarks>
+	/// 仅用于空库初始化：种子数据的主键与 create_by / create_dept / create_time 都是脚本里的固定值，
+	/// 不能被「当前时间 / 当前登录人」覆盖。初始化在应用启动、尚未对外服务时同步执行，用静态开关足够。
+	/// </remarks>
+	public static bool SuppressAudit { get; set; }
+
+	/// <summary>
 	/// AuditValue 回调：填充雪花主键与审计字段（每个实体只处理一次）
 	/// </summary>
 	/// <param name="e">审计事件参数</param>
@@ -62,7 +71,7 @@ public class FSqlAop
 	/// </remarks>
 	public static void Handle(FreeSql.Aop.AuditValueEventArgs e)
 	{
-		if (e.Object is not TBaseEntity entity)
+		if (SuppressAudit || e.Object is not TBaseEntity entity)
 		{
 			return;
 		}

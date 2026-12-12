@@ -3,6 +3,7 @@ using dotenv.net;
 using NLog.Extensions.Logging;
 using sevencat.ruoyi.common;
 using sevencat.ruoyi.sys;
+using sevencat.ruoyi.sys.init;
 using SharpBoot.Configuration.Microsoft;
 using SharpBoot.DryIoc;
 using SharpBoot.Host;
@@ -38,16 +39,19 @@ public class Program
 			options.Limits.MaxRequestBodySize = 50 * 1024 * 1024; // 50MB
 		});
 
-		// MVC / Hangfire / HostedService 等仍走 Microsoft.Extensions.DependencyInjection，
+		// MVC / QuartzBox / HostedService 等仍走 Microsoft.Extensions.DependencyInjection，
 		// 由 SharpBoot 宿主桥接并入同一个容器
-		AppModule.ConfigServices(builder.Services, builder.Environment);
+		AppModule.ConfigServices(builder.Services, builder.Environment, config);
 
 		var app = builder.Build();
 
 		// 静态定位入口（替代 Autofac.Annotation 的 IocFactory），必须在容器构建之后注入
 		IocFactory.Init(app.Services);
 
-		AppModule.SetupPipeline(app, config);
+		// 空库自举：CodeFirst 建表 + 实体写入 RuoYi 基础数据（不再执行 sql 脚本）
+		SysDbInitializer.Init();
+
+		AppModule.SetupPipeline(app);
 		app.Run();
 	}
 }

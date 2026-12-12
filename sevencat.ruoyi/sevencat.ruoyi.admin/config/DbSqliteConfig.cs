@@ -5,6 +5,7 @@ using sevencat.ruoyi.common.db.util;
 
 namespace sevencat.ruoyi.config;
 
+[Configuration]
 public class DbSqliteConfig
 {
 	private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();

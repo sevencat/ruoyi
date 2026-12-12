@@ -1,11 +1,12 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
-using Hangfire;
-using Hangfire.MemoryStorage;
+using FreeSql;
 using Microsoft.Extensions.FileProviders;
+using Quartz;
+using QuartzBox;
+using QuartzBox.Freesql;
 using Scalar.AspNetCore;
 using sevencat.ruoyi.config.impl;
-using sevencat.ruoyi.ioc;
 using sevencat.ruoyi.sys.log;
 using sevencat.ruoyi.web;
 
@@ -24,7 +25,8 @@ public static class AppModule
 	/// </summary>
 	/// <param name="services">宿主服务集合。</param>
 	/// <param name="env">宿主环境。</param>
-	public static void ConfigServices(IServiceCollection services, IWebHostEnvironment env)
+	/// <param name="config">宿主配置（Quartz 的持久化需要用到数据库连接串）。</param>
+	public static void ConfigServices(IServiceCollection services, IWebHostEnvironment env, IConfiguration config)
 	{
 		//重要:如果不同时注册这两个环境抽象，AddControllersAsServices 解析控制器时会失败
 		services.AddSingleton<IWebHostEnvironment>(env);
@@ -49,9 +51,6 @@ public static class AppModule
 		services.AddHttpContextAccessor();
 
 		services.AddOpenApi();
-		// AddOpenApi 以文档名为键按实现类型登记 OpenApiDocumentService/OpenApiSchemaService，
-		// SharpBoot 无法构造这类注册，这里改写成带键工厂（详见 KeyedTypeRegistrationBridge 的注释）
-		services.BridgeKeyedImplementationTypes();
 
 		// 跨域处理：默认允许任意来源（可按需改成指定域名）
 		services.AddCors(options =>
@@ -64,22 +63,136 @@ public static class AppModule
 			});
 		});
 
-		services.AddHangfire(configuration => configuration
-			.SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-			.UseSimpleAssemblyNameTypeSerializer()
-			.UseRecommendedSerializerSettings()
-			.UseMemoryStorage());
-		services.AddHangfireServer(options =>
-		{
-			options.SchedulePollingInterval = TimeSpan.FromSeconds(2);
-			options.HeartbeatInterval = TimeSpan.FromSeconds(2);
-		});
+		// 调度：Quartz + QuartzBox（内嵌管理面板，默认挂在 /quartz）。
+		// 执行历史与 QRTZ_* 表都落在 FreeSql 那个库里：
+		// - 历史存储用 QuartzBox.Freesql 的 FreeSqlJobExecutionStore（CodeFirst 自动建 quartz_box_execution 表）
+		// - 只有真能用 AdoJobStore 时才建 QRTZ_* 表，否则保持内存 JobStore、不碰库
+		// IFreeSql 是 SharpBoot 的 [Bean]，注册期拿不到实例，所以用「延迟初始化」重载：
+		// 取实例和建表都推到宿主启动阶段，由 QuartzBox 注册的 IHostedService 在调度器启动前完成。
+		var quartzAdo = ResolveQuartzAdo(config);
+		services.AddQuartzBoxFreeSql(
+			ensureQuartzSchema: quartzAdo is not null,
+			configure: options =>
+			{
+				options.Title = "RuoYi 调度面板";
+				// JobStore 落库：任务、触发器、日历都进业务库的 QRTZ_* 表，重启与多实例共享
+				options.ConfigureQuartz = quartz => UsePersistentJobStore(quartz, quartzAdo);
+			});
 
 		// 操作日志写库后台线程：请求线程只把日志入队，落库在后台完成
 		services.AddHostedService<OperLogWorker>();
 	}
 
-	public static void SetupPipeline(WebApplication app, IConfiguration config)
+	/// <summary>
+	/// 本项目的 <see cref="DataType"/> 与 Quartz 内置 ADO 驱动的对应关系。
+	/// </summary>
+	/// <remarks>
+	/// Provider 名取自 Quartz 自带的 <c>Quartz.Impl.AdoJobStore.Common.dbproviders.properties</c>；
+	/// <see cref="QuartzAdoProvider.Assembly"/> 用来判断驱动包在不在（Quartz 找不到程序集是启动期直接抛异常，
+	/// 这里先探一下，好退回内存 JobStore 让应用照常起来）。要接别的库往这张表里加一行即可。
+	/// </remarks>
+	private static readonly Dictionary<DataType, QuartzAdoProvider> QuartzAdoProviders = new()
+	{
+		// Quartz 里 "MySql" 那个条目指向 Oracle 的 MySql.Data，本项目用的是 MySqlConnector
+		[DataType.MySql] = new("MySqlConnector", "MySqlConnector"),
+		[DataType.Sqlite] = new("SQLite", "System.Data.SQLite"),
+		[DataType.PostgreSQL] = new("Npgsql", "Npgsql"),
+		[DataType.SqlServer] = new("SqlServer", "System.Data.SqlClient"),
+		[DataType.Oracle] = new("OracleODPManaged", "Oracle.ManagedDataAccess"),
+	};
+
+	private readonly record struct QuartzAdoProvider(string Provider, string Assembly);
+
+	/// <summary>
+	/// 让 Quartz 用 AdoJobStore（<c>QRTZ_*</c> 表与 FreeSql 落在同一个库）而不是内存 JobStore。
+	/// </summary>
+	/// <param name="quartz">Quartz 配置器。</param>
+	/// <param name="ado">已解析的 ADO 驱动与连接串；<see langword="null"/> 表示退回内存 JobStore。</param>
+	private static void UsePersistentJobStore(
+		IServiceCollectionQuartzConfigurator quartz,
+		(string Provider, string ConnectionString)? ado)
+	{
+		if (ado is null)
+		{
+			return;
+		}
+
+		quartz.UsePersistentStore(store =>
+		{
+			// JobDataMap 按字符串存（Quartz 的 string-data 模式）：升级 Quartz 版本时不用管二进制兼容
+			store.UseProperties = true;
+			// 用 QuartzBox 内置的 System.Text.Json 序列化器，不额外引 Quartz.Serialization.Json
+			store.UseSystemTextJsonSerializer();
+			store.UseGenericDatabase(ado.Value.Provider, options => options.ConnectionString = ado.Value.ConnectionString);
+		});
+	}
+
+	/// <summary>
+	/// 按 <c>db:type</c> 解析出 Quartz 要用的 ADO 驱动与连接串；返回 null 表示只能用内存 JobStore。
+	/// </summary>
+	/// <param name="config">宿主配置。</param>
+	private static (string Provider, string ConnectionString)? ResolveQuartzAdo(IConfiguration config)
+	{
+		var dbType = config.GetValue<string>("db:type");
+		if (!Enum.TryParse<DataType>(dbType, ignoreCase: true, out var dataType)
+			|| !QuartzAdoProviders.TryGetValue(dataType, out var provider))
+		{
+			Log.Warn("db:type={0} 没有对应的 Quartz ADO 驱动，Quartz 用内存 JobStore，任务重启后不会保留", dbType);
+			return null;
+		}
+
+		if (LoadAssembly(provider.Assembly) is null)
+		{
+			Log.Warn("未引用 {0}，Quartz 用内存 JobStore，任务重启后不会保留", provider.Assembly);
+			return null;
+		}
+
+		var connectionString = BuildQuartzConnectionString(dataType, config);
+		if (string.IsNullOrWhiteSpace(connectionString))
+		{
+			Log.Warn("db:type={0} 没有连接串配置，Quartz 用内存 JobStore，任务重启后不会保留", dbType);
+			return null;
+		}
+
+		return (provider.Provider, connectionString);
+	}
+
+	/// <summary>Quartz 的连接串：和 FreeSql 指向同一个库（SQLite 的配置项是文件路径，在这里拼成连接串）。</summary>
+	/// <param name="dataType">FreeSql 的库类型。</param>
+	/// <param name="config">宿主配置。</param>
+	private static string BuildQuartzConnectionString(DataType dataType, IConfiguration config)
+	{
+		if (dataType != DataType.Sqlite)
+		{
+			// mysql / postgresql / sqlserver / oracle 都用 db:url 这条连接串
+			return config.GetValue<string>("db:url");
+		}
+
+		var dbfn = config.GetValue<string>("db:fullfn");
+		if (string.IsNullOrWhiteSpace(dbfn))
+		{
+			// 与 DbSqliteConfig 保持一致：没配全名就用可执行目录下的 <shortfn>.db
+			dbfn = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, config.GetValue<string>("db:shortfn") + ".db");
+		}
+
+		return new System.Data.SQLite.SQLiteConnectionStringBuilder { DataSource = dbfn, Pooling = true }.ToString();
+	}
+
+	/// <summary>驱动程序集能不能加载（加载不了就说明没引用这个包）。</summary>
+	/// <param name="assemblyName">程序集简单名。</param>
+	private static System.Reflection.Assembly LoadAssembly(string assemblyName)
+	{
+		try
+		{
+			return System.Reflection.Assembly.Load(assemblyName);
+		}
+		catch (Exception)
+		{
+			return null;
+		}
+	}
+
+	public static void SetupPipeline(WebApplication app)
 	{
 		app.UseMiddleware<GlobalExceptionMiddleware>();
 		// 静态文件前置（放在 UseRouting 之前）：命中即短路管道，未命中则继续往下走路由。
@@ -120,12 +233,10 @@ public static class AppModule
 		app.UseCors("AllowAll");
 		app.MapControllers();
 
-		app.MapHangfireDashboard("/hf", new DashboardOptions
-		{
-			//如果需要认证，把这行注释去掉。
-			//Authorization = [new MyDashboardFilter()]
-		});
-		Log.Info("hangfire后缀为/hf");
+		// QuartzBox 管理面板：页面在 /quartz/，API 在 /quartz/api/*。
+		// 默认只允许本机（回环地址）访问；要放开远端需要在 AddQuartzBox 里配 DashboardToken 或 AuthorizationPolicy。
+		app.MapQuartzBox();
+		Log.Info("quartzbox 面板后缀为/quartz");
 		app.MapOpenApi();
 		app.MapScalarApiReference();
 		// // 未知的 /api/** 保持 JSON 404，避免被下面的 SPA 回退吞成 200 HTML
