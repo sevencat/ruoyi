@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using FreeSql;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.FileProviders;
 using Quartz;
 using QuartzBox;
@@ -33,6 +34,10 @@ public static class AppModule
 		services.AddSingleton<IHostEnvironment>(env);
 
 		var mvcBuilder = services.AddControllers();
+		// 业务控制器全在 sys / common 程序集里，而 MVC 默认只把入口程序集（admin）当作 ApplicationPart，
+		// 不显式登记这两个程序集的话 /api/** 一律 404 —— AddControllersAsServices 只管控制器的激活方式，不管发现。
+		mvcBuilder.AddApplicationPart(typeof(sevencat.ruoyi.sys.SysModule).Assembly)
+			.AddApplicationPart(typeof(sevencat.ruoyi.common.CommonModule).Assembly);
 		mvcBuilder.AddControllersAsServices().AddJsonOptions((opts) =>
 		{
 			//这个是缺省的web配置

@@ -1,11 +1,27 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
+        <!-- Web SDK 默认 OutputType=Exe；普通 SDK 默认 Library，不显式写就跑不起来 -->
+        <OutputType>Exe</OutputType>
         <Nullable>disable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <RootNamespace>sevencat.ruoyi</RootNamespace>
     </PropertyGroup>
+
+    <ItemGroup>
+        <!-- 换掉 Microsoft.NET.Sdk.Web 后，ASP.NET Core 的框架引用要自己声明（Web SDK 是隐式加的） -->
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <!-- Web SDK 同时会隐式补这些 ASP.NET Core 的 global using，这里等价补齐 -->
+        <Using Include="Microsoft.AspNetCore.Builder" />
+        <Using Include="Microsoft.AspNetCore.Hosting" />
+        <Using Include="Microsoft.AspNetCore.Http" />
+        <Using Include="Microsoft.AspNetCore.Routing" />
+        <Using Include="Microsoft.Extensions.Configuration" />
+        <Using Include="Microsoft.Extensions.DependencyInjection" />
+        <Using Include="Microsoft.Extensions.Hosting" />
+        <Using Include="Microsoft.Extensions.Logging" />
+    </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="dotenv.net" Version="4.2.0" />
@@ -27,13 +43,22 @@
         <PackageReference Include="Sevencat.SharpBoot" Version="0.1.2" />
         <PackageReference Include="Sevencat.SharpBoot.DryIoc.Host" Version="0.1.2" />
         <PackageReference Include="sevencat.common" Version="1.1.0" />
-        <PackageReference Include="SixLaborsCaptcha.Core" Version="1.0.0" />
+        <!-- 验证码实现见 sevencat.ruoyi.common（Sevencat.Captcha + ImageFacade 后端），此处靠项目引用传递 -->
         <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.7.2" />
     </ItemGroup>
 
     <ItemGroup>
       <None Update=".env">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
+      <!-- Web SDK 会把 *.json / *.config 当 Content 自动复制，普通 SDK 下要自己声明 -->
+      <None Update="appsettings.json">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </None>
+      <None Update="nlog.config">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </None>
     </ItemGroup>
 

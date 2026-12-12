@@ -1,10 +1,10 @@
+using CaptchaSharp;
 using Microsoft.AspNetCore.Mvc;
 using sevencat.common.entity;
 using sevencat.ruoyi.common.captcha.config;
 using sevencat.ruoyi.common.constant;
 using sevencat.ruoyi.sys.service;
 using sevencat.ruoyi.sys.vo;
-using SixLaborsCaptcha.Core;
 using ZiggyCreatures.Caching.Fusion;
 
 namespace sevencat.ruoyi.sys.controller;
@@ -14,7 +14,7 @@ namespace sevencat.ruoyi.sys.controller;
 public class AuthController(
 	LoginService loginService,
 	CaptchaProperties captchaProperties,
-	SixLaborsCaptchaModule slc,
+	CaptchaRenderer captchaRenderer,
 	IFusionCache cache)
 {
 	public record CaptchaVo(bool CaptchaEnabled, string Uuid, string Img);
@@ -29,10 +29,11 @@ public class AuthController(
 
 		var uuid = Guid.NewGuid().ToString("N");
 		var verifyKey = GlobalConstants.CAPTCHA_CODE_KEY + uuid;
-		var code = Extensions.GetUniqueKey(6);
+		// 用 CaptchaSharp 的免混淆字母表（去掉 0/O、1/I/L、2/Z、5/S 等），答案只有大写字母和数字
+		var code = CaptchaSharp.Extensions.GetUniqueKey(6, CaptchaAlphabets.ConfusableFree);
 		await cache.SetAsync(verifyKey, code,
 			options => options.SetDuration(TimeSpan.FromMinutes(2)));
-		var result = slc.Generate(code);
+		var result = captchaRenderer.Generate(code);
 		//这里要加进cache
 		return R.Success(new CaptchaVo(true, uuid, Convert.ToBase64String(result)));
 	}

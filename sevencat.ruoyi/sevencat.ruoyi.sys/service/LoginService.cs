@@ -231,7 +231,8 @@ public class LoginService(
 		await cache.RemoveAsync(verifyKey);
 		if (captcha.IsNullOrWhiteSpace())
 			throw new CaptchaExpireException();
-		if (captcha != code)
+		// 图片里只有大写字母和数字，用户小写输入也给过
+		if (!string.Equals(captcha, code?.Trim(), StringComparison.OrdinalIgnoreCase))
 			throw new CaptchaException();
 	}
 
