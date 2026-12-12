@@ -1,4 +1,3 @@
-using SharpBoot.Attributes;
 using sevencat.common;
 using sevencat.ruoyi.common.oss;
 using sevencat.ruoyi.config.properties;
@@ -12,8 +11,13 @@ namespace sevencat.ruoyi.config.impl;
 /// 目录约定与 <c>MinioMockController</c> 保持一致：桶 = 存储根目录下的一级子目录，对象 = 文件，
 /// 区别是本实现直接读写文件系统（不走 HTTP / S3 协议），适合单机部署或本地联调。
 /// 存储根目录取 <see cref="MyOssConfig.EffectiveRoot"/>（配置 <c>minio:root</c>，未配置时为 <c>{程序目录}/minio-data</c>）。
+/// <para>
+/// 注意：本类型刻意不加 <c>[Component]</c>。<see cref="IOssClient"/> 的唯一注册点是
+/// <c>OssConfig.CreateOssClient</c>（<c>[Bean]</c>），由它按 <c>oss.osstype</c> 决定返回本地实现还是 MinIO 实现；
+/// 若这里再加 <c>[Component]</c> 会形成两个 IOssClient 注册，导致 <c>SysOssService</c> 构造注入时报
+/// “IOssClient 有 2 个候选，且没有 [Primary]”。
+/// </para>
 /// </remarks>
-[Component]
 public class LocalOssClient(MyOssConfig config) : IOssClient
 {
 	/// <inheritdoc />

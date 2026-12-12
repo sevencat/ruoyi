@@ -9,8 +9,10 @@ using sevencat.ruoyi.config.properties;
 
 namespace sevencat.ruoyi.config;
 
-//TODO:如果需要对接到真实的minio,把下面返回的 LocalOssClient 换成 MinioOssClient（两个实现都已注册为组件）
-//      [Bean] public IOssClient CreateOssClient(MinioOssClient mc) => mc;
+// 说明：IOssClient 只在下面这一个 [Bean] 工厂里注册，由 oss.osstype 决定返回本地实现还是 MinIO 实现。
+//       两个实现类本身都不要加 [Component]/[Service]，否则会出现两个 IOssClient 候选，
+//       SysOssService 构造注入时会报 “无法注入：IOssClient 有 2 个候选，且没有 [Primary]”。
+//       如需强制走真实 MinIO，改 appsettings.json 的 oss.osstype = 2 即可（或把下面工厂改成直接返回 MinioOssClient）。
 [Configuration]
 public class OssConfig
 {

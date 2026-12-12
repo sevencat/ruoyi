@@ -13,7 +13,10 @@ import router from './router';
 const NProgress = ('default' in NProgressModule ? NProgressModule.default : NProgressModule) as typeof NProgressModule;
 
 NProgress.configure({ showSpinner: false });
-const whiteList = ['/login', '/register', '/social-callback', '/register*', '/register/*'];
+// 免登录白名单
+// 注意：C# 后端的 AuthController 只有 code/login/logout 三个端点，
+// 没有 register 与 social-callback，因此白名单里只保留 /login。
+const whiteList = ['/login'];
 
 const isWhiteList = (path: string) => {
 	return whiteList.some(pattern => isPathMatch(pattern, path));

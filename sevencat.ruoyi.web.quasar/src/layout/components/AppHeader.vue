@@ -2,7 +2,15 @@
 	<header class="app-header">
 		<!-- 左：折叠按钮 + 面包屑 -->
 		<div class="app-header__left">
-			<q-btn flat dense round :icon="sidebarOpened ? 'menu_open' : 'menu'" @click="toggleSidebar">
+			<!-- top 导航模式下没有侧边栏，隐藏折叠按钮 -->
+			<q-btn
+				v-if="navType !== NavTypeEnum.TOP"
+				flat
+				dense
+				round
+				:icon="sidebarOpened ? 'menu_open' : 'menu'"
+				@click="toggleSidebar"
+			>
 				<q-tooltip>{{ sidebarOpened ? '收起菜单' : '展开菜单' }}</q-tooltip>
 			</q-btn>
 
@@ -17,15 +25,27 @@
 			</q-breadcrumbs>
 		</div>
 
-		<!-- 右：全屏 + 用户菜单 -->
+		<!-- 右：搜索 + 设置 + 全屏 + 用户菜单 -->
 		<div class="app-header__right">
+			<q-btn flat dense round icon="search" @click="openMenuSearch">
+				<q-tooltip>搜索菜单（Ctrl+K）</q-tooltip>
+			</q-btn>
+
+			<q-btn flat dense round icon="settings" @click="openSettings">
+				<q-tooltip>系统设置</q-tooltip>
+			</q-btn>
+
 			<q-btn flat dense round icon="fullscreen" @click="toggleFullscreen">
 				<q-tooltip>全屏</q-tooltip>
 			</q-btn>
 
+			<!-- 消息盒子：点击弹出分组的消息列表 -->
 			<q-btn flat dense round icon="notifications_none">
-				<q-badge v-if="unreadCount > 0" color="negative" floating>{{ unreadCount }}</q-badge>
+				<q-badge v-if="unreadCount > 0" color="negative" floating>{{ unreadCount > 99 ? '99+' : unreadCount }}</q-badge>
 				<q-tooltip>消息</q-tooltip>
+				<q-menu anchor="bottom right" self="top right" :offset="[0, 8]">
+					<notice-box />
+				</q-menu>
 			</q-btn>
 
 			<q-separator vertical inset class="q-mx-sm" />
@@ -56,13 +76,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import defaultAvatar from '@/assets/images/profile.jpg';
+import { NavTypeEnum } from '@/enums/NavTypeEnum';
 import { useAppStore } from '@/store/modules/app';
 import { useNoticeStore } from '@/store/modules/notice';
+import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
+import NoticeBox from './NoticeBox.vue';
 import modal from '@/plugins/modal';
 
 const route = useRoute();
@@ -71,9 +94,15 @@ const $q = useQuasar();
 const appStore = useAppStore();
 const userStore = useUserStore();
 const noticeStore = useNoticeStore();
+const settingsStore = useSettingsStore();
 
 const sidebarOpened = computed(() => appStore.sidebar.opened);
 const unreadCount = computed(() => noticeStore.unreadCount);
+const navType = computed(() => settingsStore.navType);
+
+/** 由 layout 通过 provide 注入：打开系统设置抽屉 / 菜单搜索 */
+const openSettings = inject<() => void>('openSettings', () => {});
+const openMenuSearch = inject<() => void>('openMenuSearch', () => {});
 
 const toggleSidebar = () => {
 	appStore.toggleSideBar(false);
