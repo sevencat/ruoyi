@@ -23,9 +23,8 @@ namespace sevencat.ruoyi.sys.service;
 /// 与 Java 实现的差异：
 /// <list type="number">
 /// <item>不再依赖 <c>sys_oss_config</c> 与 <c>OssFactory</c>，直接使用容器中已注入的 <see cref="IOssClient"/>；</item>
-/// <item>桶名、服务商标识、对外访问地址前缀都由 <see cref="IOssClient"/> 提供
-/// （MinIO 实现取配置 <c>minio:bucket</c> 与 <c>minio:url</c>），本层只关心对象键；</item>
-/// <item>Java 的 <c>matchingUrl</c> 用于给私有桶生成带签名的临时地址，这里统一保存/返回直连地址，因此无需重写 URL。</item>
+/// <item>保存后由 <see cref="IOssClient"/> 直接给出可访问地址，本层不再拼 URL、也不再读回文件流；</item>
+/// <item>Java 的 <c>matchingUrl</c> 用于给私有桶生成带签名的临时地址，这里是直连地址，无需重写。</item>
 /// </list>
 /// </remarks>
 [Component]
@@ -35,6 +34,11 @@ public class SysOssService(IFreeSql fsql, IMapper mapper, IOssClient ossClient)
 	/// JSON 序列化配置（camelCase，与 Java 序列化 ext1 的字段风格保持一致）
 	/// </summary>
 	private static readonly JsonSerializerOptions JsonOptions = JsonSerializerOptions.Web;
+
+	/// <summary>
+	/// 写入 <c>sys_oss.service</c> 的服务商标识（本地文件存储）
+	/// </summary>
+	private const string OssServiceLocal = "local";
 
 	/// <summary>
 	/// 分页查询 OSS 列表（对应 Java 的 <c>queryPageList</c>）
@@ -119,11 +123,11 @@ public class SysOssService(IFreeSql fsql, IMapper mapper, IOssClient ossClient)
 		var contentType = file.ContentType;
 		// 与 Java 的 substring(lastIndexOf(".")) 一致：保留前导点，如 .png
 		var suffix = Path.GetExtension(originalName);
-		var fileName = BuildPathKey(originalName);
 
+		OssFile saved;
 		await using (var stream = file.OpenReadStream())
 		{
-			await ossClient.PutObjectAsync(fileName, stream, file.Length, contentType);
+			saved = await ossClient.SaveAsync(stream, originalName);
 		}
 
 		var ext = ossExt ?? new SysOssExt();
@@ -132,12 +136,12 @@ public class SysOssService(IFreeSql fsql, IMapper mapper, IOssClient ossClient)
 
 		var oss = new TSysOss
 		{
-			FileName = fileName,
+			FileName = saved.ObjectName,
 			OriginalName = originalName,
 			FileSuffix = suffix,
-			Url = BuildUrl(fileName),
+			Url = saved.Url,
 			Ext1 = JsonSerializer.Serialize(ext, JsonOptions),
-			Service = ossClient.Service,
+			Service = OssServiceLocal,
 		};
 		await fsql.Insert(oss).ExecuteAffrowsAsync();
 		return oss.MapTo<SysOssVo>(mapper);
@@ -149,7 +153,7 @@ public class SysOssService(IFreeSql fsql, IMapper mapper, IOssClient ossClient)
 	/// <param name="ossId">对象存储主键</param>
 	/// <returns>文件内容、MIME 类型与原始文件名</returns>
 	/// <exception cref="ServiceException">数据不存在时抛出</exception>
-	public async Task<SysOssDownloadFile> Download(long ossId)
+	public async Task<string> GetDownloadUrl(long ossId)
 	{
 		var oss = await fsql.Select<TSysOss>()
 			.Where(x => x.OssId == ossId)
@@ -159,11 +163,7 @@ public class SysOssService(IFreeSql fsql, IMapper mapper, IOssClient ossClient)
 			throw new ServiceException("文件数据不存在!");
 		}
 
-		using var buffer = new MemoryStream();
-		await ossClient.GetObjectAsync(oss.FileName, stream => stream.CopyTo(buffer));
-
-		return new SysOssDownloadFile(buffer.ToArray(), ResolveContentType(oss.Ext1),
-			oss.OriginalName.IsNotNullOrWhiteSpace() ? oss.OriginalName : oss.FileName);
+		return oss.Url;
 	}
 
 	/// <summary>
@@ -184,7 +184,7 @@ public class SysOssService(IFreeSql fsql, IMapper mapper, IOssClient ossClient)
 			.ToListAsync();
 		foreach (var oss in list)
 		{
-			await ossClient.RemoveObjectAsync(oss.FileName);
+			await ossClient.DeleteAsync(oss.FileName);
 		}
 
 		return await fsql.Delete<TSysOss>()
@@ -244,72 +244,4 @@ public class SysOssService(IFreeSql fsql, IMapper mapper, IOssClient ossClient)
 			}
 		}
 	}
-
-	/// <summary>
-	/// 生成对象键（对应 Java 的 <c>buildPathKey</c>）：<c>{yyyy/MM/dd}/{uuid}{后缀}</c>
-	/// </summary>
-	/// <param name="originalFileName">原始文件名</param>
-	/// <returns>对象键</returns>
-	private static string BuildPathKey(string originalFileName)
-	{
-		var datePath = DateTime.Now.ToString("yyyy/MM/dd");
-		var suffix = Path.GetExtension(originalFileName);
-		return $"{datePath}/{Guid.NewGuid():N}{suffix}";
-	}
-
-	/// <summary>
-	/// 拼接对象的对外访问地址（<c>{客户端的访问前缀}/{桶名}/{对象键}</c>）
-	/// </summary>
-	/// <param name="fileName">对象键</param>
-	/// <returns>访问地址</returns>
-	private string BuildUrl(string fileName)
-	{
-		var baseUrl = ossClient.Url;
-		if (baseUrl.IsNullOrWhiteSpace())
-		{
-			return $"/{ossClient.BucketName}/{fileName}";
-		}
-
-		baseUrl = baseUrl.TrimEnd('/');
-		if (!baseUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-		{
-			baseUrl = $"http://{baseUrl}";
-		}
-
-		return $"{baseUrl}/{ossClient.BucketName}/{fileName}";
-	}
-
-	/// <summary>
-	/// 从 ext1 中解析上传时记录的 MIME 类型，解析不出时回退为二进制流
-	/// </summary>
-	/// <param name="ext1">扩展字段 JSON</param>
-	/// <returns>MIME 类型</returns>
-	private static string ResolveContentType(string ext1)
-	{
-		if (ext1.IsNotNullOrWhiteSpace())
-		{
-			try
-			{
-				var ext = JsonSerializer.Deserialize<SysOssExt>(ext1, JsonOptions);
-				if (ext?.ContentType.IsNotNullOrWhiteSpace() == true)
-				{
-					return ext.ContentType;
-				}
-			}
-			catch (JsonException)
-			{
-				// ext1 非本系统写入的 JSON 时忽略，走默认类型
-			}
-		}
-
-		return "application/octet-stream";
-	}
 }
-
-/// <summary>
-/// OSS 下载返回内容
-/// </summary>
-/// <param name="Data">文件字节内容</param>
-/// <param name="ContentType">MIME 类型</param>
-/// <param name="FileName">原始文件名，供 Content-Disposition 使用</param>
-public record SysOssDownloadFile(byte[] Data, string ContentType, string FileName);

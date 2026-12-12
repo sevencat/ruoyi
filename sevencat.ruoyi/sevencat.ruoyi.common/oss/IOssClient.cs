@@ -1,59 +1,37 @@
 namespace sevencat.ruoyi.common.oss;
 
 /// <summary>
-/// 对象存储客户端抽象
+/// 文件存储抽象
 /// </summary>
 /// <remarks>
-/// 把 <c>SysOssService</c> 中实际用到的对象存储能力收敛到本接口，用于屏蔽具体实现：
-/// MinIO SDK、本地文件实现（联调用的 mock）、其他 S3 兼容网关等。
-/// 桶名、服务商标识、对外访问地址前缀由实现自身提供
-/// （<see cref="BucketName"/>、<see cref="Service"/>、<see cref="Url"/>），
-/// 因此业务层只面向对象键编程；一个实现实例对应一个桶（取配置 <c>minio:bucket</c>），
-/// 需要多桶时按桶注册不同的实现实例。
-/// 对象键（<c>objectName</c>）语义与 S3 一致，可含 <c>/</c> 伪目录。
+/// 只保留业务真正需要的两个能力：保存（返回可直接访问的地址）与删除。
+/// 「读回」不再由本接口承担——<see cref="OssFile.Url"/> 本身就是浏览器 / 前端可直接访问的地址，
+/// 下载与预览直接走该地址即可，不必经由这里中转文件流。
+/// 对象名（<c>objectName</c>）是相对存储根的路径，可含 <c>/</c> 伪目录。
 /// </remarks>
 public interface IOssClient
 {
 	/// <summary>
-	/// 桶名（S3 的 bucket），实现从配置读取，如 appsettings.json 的 <c>minio:bucket</c>
+	/// 保存文件
 	/// </summary>
-	string BucketName { get; }
-
-	/// <summary>
-	/// 服务商标识，写入 <c>sys_oss.service</c>，如 <c>minio</c>、<c>local</c>
-	/// </summary>
-	string Service { get; }
-
-	/// <summary>
-	/// 对象的对外访问地址前缀（如 <c>http://127.0.0.1:7050/api/minio</c>），
-	/// 用于拼出 <c>{前缀}/{桶名}/{对象键}</c>
-	/// </summary>
-	string Url { get; }
-
-	/// <summary>
-	/// 上传对象
-	/// </summary>
-	/// <param name="objectName">对象键</param>
-	/// <param name="data">对象内容流，读到流末尾即对象结束</param>
-	/// <param name="size">对象字节数，长度未知时传 -1</param>
-	/// <param name="contentType">MIME 类型，可为空</param>
+	/// <param name="data">文件内容流，读到流末尾即文件结束</param>
+	/// <param name="originalFileName">原始文件名，仅用于取扩展名</param>
 	/// <param name="cancellationToken">取消令牌</param>
-	Task PutObjectAsync(string objectName, Stream data, long size, string contentType,
-		CancellationToken cancellationToken = default);
+	/// <returns>对象名与可直接访问的地址</returns>
+	Task<OssFile> SaveAsync(Stream data, string originalFileName, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// 下载对象
+	/// 删除文件
 	/// </summary>
-	/// <param name="objectName">对象键</param>
-	/// <param name="callback">回调，形参为对象内容流，仅在回调执行期间可读</param>
+	/// <param name="objectName">对象名（即 <see cref="OssFile.ObjectName"/>）</param>
 	/// <param name="cancellationToken">取消令牌</param>
-	Task GetObjectAsync(string objectName, Action<Stream> callback,
-		CancellationToken cancellationToken = default);
-
-	/// <summary>
-	/// 删除对象
-	/// </summary>
-	/// <param name="objectName">对象键</param>
-	/// <param name="cancellationToken">取消令牌</param>
-	Task RemoveObjectAsync(string objectName, CancellationToken cancellationToken = default);
+	/// <remarks>对象不存在也视为删除成功</remarks>
+	Task DeleteAsync(string objectName, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// 文件保存结果
+/// </summary>
+/// <param name="ObjectName">对象名，入库 <c>sys_oss.file_name</c>，删除时使用</param>
+/// <param name="Url">可直接访问的地址，入库 <c>sys_oss.url</c></param>
+public readonly record struct OssFile(string ObjectName, string Url);

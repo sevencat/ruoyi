@@ -20,7 +20,7 @@ namespace sevencat.ruoyi.sys.controller;
 /// </summary>
 /// <remarks>
 /// Java 端 <c>@RequestMapping("/resource/oss")</c>，本工程统一加 <c>/api</c> 前缀。
-/// 未移植 sys_oss_config 相关接口，存储统一走容器中已注入的 MinIO 客户端。
+/// 未移植 sys_oss_config 相关接口，存储统一走容器中已注入的本地文件存储（<c>IOssClient</c>）。
 /// </remarks>
 [ApiController]
 [Route("/api/resource/oss")]
@@ -70,25 +70,16 @@ public class SysOssController(SysOssService ossService)
 	}
 
 	/// <summary>
-	/// 下载文件
+	/// 下载文件（重定向到文件的直连地址，由浏览器自行下载）
 	/// </summary>
 	/// <param name="ossId">对象存储主键</param>
 	[SaCheckPermission("system:oss:download")]
 	[HttpGet("download/{ossId:long}")]
-	public async Task Download([FromRoute] long ossId)
+	public async Task<IActionResult> Download([FromRoute] long ossId)
 	{
-		var file = await ossService.Download(ossId);
-		var response = HttpUtil.GetCurrentHttpContext().Response;
-		var encodedFileName = Uri.EscapeDataString(file.FileName ?? string.Empty);
-
-		// 对应 Java 的两个响应头：Content-Disposition 给浏览器，download-filename 给前端 download 插件读取
-		response.Headers["Access-Control-Expose-Headers"] = "Content-Disposition,download-filename";
-		response.Headers.ContentDisposition =
-			$"attachment;filename={encodedFileName};filename*=utf-8''{encodedFileName}";
-		response.Headers["download-filename"] = encodedFileName;
-		response.ContentType = file.ContentType;
-		response.ContentLength = file.Data.Length;
-		await response.Body.WriteAsync(file.Data);
+		var url = await ossService.GetDownloadUrl(ossId);
+		// 控制器不继承 ControllerBase，直接用结果类型构造 302
+		return new RedirectResult(url);
 	}
 
 	/// <summary>

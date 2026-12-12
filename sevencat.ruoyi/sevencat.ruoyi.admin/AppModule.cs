@@ -8,6 +8,7 @@ using QuartzBox;
 using QuartzBox.Freesql;
 using Scalar.AspNetCore;
 using sevencat.ruoyi.config.impl;
+using sevencat.ruoyi.config.properties;
 using sevencat.ruoyi.sys.log;
 using sevencat.ruoyi.web;
 
@@ -200,6 +201,23 @@ public static class AppModule
 	public static void SetupPipeline(WebApplication app)
 	{
 		app.UseMiddleware<GlobalExceptionMiddleware>();
+
+		// 本地文件存储：把 oss:root 挂到 /upload，上传后返回的 url 由这里直接提供访问
+		var ossConfig = app.Services.GetRequiredService<MyOssConfig>();
+		var ossRoot = ossConfig.EffectiveRoot;
+		Directory.CreateDirectory(ossRoot);
+		Log.Info("文件存储目录为:{0}，访问前缀为:{1}", ossRoot, ossConfig.EffectiveUrl);
+		app.UseStaticFiles(new StaticFileOptions
+		{
+			FileProvider = new PhysicalFileProvider(ossRoot),
+			RequestPath = MyOssConfig.RequestPath,
+			OnPrepareResponse = ctx =>
+			{
+				// 对象名带 uuid，内容不会变，可以长缓存
+				ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000";
+			},
+		});
+
 		// 静态文件前置（放在 UseRouting 之前）：命中即短路管道，未命中则继续往下走路由。
 		var exeDir = AppDomain.CurrentDomain.BaseDirectory;
 		var wwwdir = Path.Combine(exeDir, "www");
