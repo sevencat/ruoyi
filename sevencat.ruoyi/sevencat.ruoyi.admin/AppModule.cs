@@ -202,6 +202,10 @@ public static class AppModule
 	{
 		app.UseMiddleware<GlobalExceptionMiddleware>();
 
+		// 跨域必须放在静态文件之前：前端可能跨端口直接取 /upload 下的文件（如 axios 取 blob 下载），
+		// 静态文件中间件命中后会短路管道，放在它后面的话这些响应就没有 Access-Control-Allow-Origin。
+		app.UseCors("AllowAll");
+
 		// 本地文件存储：把 oss:root 挂到 /upload，上传后返回的 url 由这里直接提供访问
 		var ossConfig = app.Services.GetRequiredService<MyOssConfig>();
 		var ossRoot = ossConfig.EffectiveRoot;
@@ -253,7 +257,6 @@ public static class AppModule
 
 		app.UseRouting();
 
-		app.UseCors("AllowAll");
 		app.MapControllers();
 
 		// QuartzBox 管理面板：页面在 /quartz/，API 在 /quartz/api/*。

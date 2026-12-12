@@ -468,7 +468,6 @@ internal static class SysSeedData
 		Menu(ClientMenuId, "客户端管理", SystemMenuId, 11, "client", SystemConstants.TYPE_MENU, "system/client/index", "system:client:list", "international", remark: "客户端管理菜单"),
 		Menu(1761400000000000130, "分配用户", SystemMenuId, 2, "role-auth/user/:roleId", SystemConstants.TYPE_MENU, "system/role/authUser", "system:role:edit", "#", visible: "1", isCache: false, activeMenu: "/system/role", remark: "角色管理-分配用户"),
 		Menu(1761400000000000131, "分配角色", SystemMenuId, 1, "user-auth/role/:userId", SystemConstants.TYPE_MENU, "system/user/authRole", "system:user:edit", "#", visible: "1", isCache: false, activeMenu: "/system/user", remark: "用户管理-分配角色"),
-		Menu(1761400000000000133, "文件配置管理", SystemMenuId, 10, "oss-config/index", SystemConstants.TYPE_MENU, "system/oss/config", "system:ossConfig:list", "#", visible: "1", isCache: false, activeMenu: "/system/oss", remark: "文件配置管理菜单"),
 
 		// 系统监控子菜单
 		Menu(1761400000000000109, "在线用户", MonitorMenuId, 1, "online", SystemConstants.TYPE_MENU, "monitor/online/index", "monitor:online:list", "online", remark: "在线用户菜单"),
@@ -579,13 +578,6 @@ internal static class SysSeedData
 		Button(1761400000000001601, "文件上传", OssMenuId, 2, "system:oss:upload"),
 		Button(1761400000000001602, "文件下载", OssMenuId, 3, "system:oss:download"),
 		Button(1761400000000001603, "文件删除", OssMenuId, 4, "system:oss:remove"),
-
-		// 文件配置管理按钮
-		Button(1761400000000001620, "配置列表", OssMenuId, 5, "system:ossConfig:list"),
-		Button(1761400000000001621, "配置添加", OssMenuId, 6, "system:ossConfig:add"),
-		Button(1761400000000001622, "配置编辑", OssMenuId, 6, "system:ossConfig:edit"),
-		Button(1761400000000001623, "配置删除", OssMenuId, 6, "system:ossConfig:remove"),
-		
 	];
 
 	/// <summary>构造一个目录或菜单节点。</summary>
