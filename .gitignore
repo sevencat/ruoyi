@@ -6,3 +6,4 @@ bin
 bak
 pnpm-lock.yaml
 package-lock.json
+/.bdsharp

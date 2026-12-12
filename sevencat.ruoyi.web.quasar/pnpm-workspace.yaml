@@ -1,0 +1,4 @@
+allowBuilds:
+  '@parcel/watcher': true
+  es5-ext: true
+# pnpm 12 起，构建脚本白名单从这里读取（package.json 的 pnpm 字段已失效）
