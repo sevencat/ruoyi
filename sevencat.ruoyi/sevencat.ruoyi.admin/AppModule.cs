@@ -7,6 +7,7 @@ using Quartz;
 using QuartzBox;
 using QuartzBox.Freesql;
 using Scalar.AspNetCore;
+using sevencat.ruoyi.config;
 using sevencat.ruoyi.config.impl;
 using sevencat.ruoyi.config.properties;
 using sevencat.ruoyi.sys.log;
@@ -174,14 +175,10 @@ public static class AppModule
 			return config.GetValue<string>("db:url");
 		}
 
-		var dbfn = config.GetValue<string>("db:fullfn");
-		if (string.IsNullOrWhiteSpace(dbfn))
-		{
-			// 与 DbSqliteConfig 保持一致：没配全名就用可执行目录下的 <shortfn>.db
-			dbfn = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, config.GetValue<string>("db:shortfn") + ".db");
-		}
-
-		return new System.Data.SQLite.SQLiteConnectionStringBuilder { DataSource = dbfn, Pooling = true }.ToString();
+		// 必须复用 DbSqliteConfig 的解析：QRTZ_* 表是拿业务库的 IFreeSql 建的，
+		// 这里一旦自己拼路径，就会出现「表建在 ruoyisharp.db、Quartz 连另一个空库」的错位，
+		// 启动后报 no such table: QRTZ_TRIGGERS。同时 WAL / BusyTimeout 也要和业务库一致。
+		return DbSqliteConfig.CreateSqliteConnectionStringBuilder(config).ToString();
 	}
 
 	/// <summary>驱动程序集能不能加载（加载不了就说明没引用这个包）。</summary>
