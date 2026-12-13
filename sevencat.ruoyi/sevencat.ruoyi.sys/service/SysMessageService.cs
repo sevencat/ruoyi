@@ -58,13 +58,32 @@ public class SysMessageService(
 	/// <returns>消息VO列表</returns>
 	public async Task<List<SysMessageVo>> SelectMessageList(string category, long userId)
 	{
+		// send_user_ids 是逗号分隔的用户ID串（值为 "0" 表示全局广播）。
+		// 这里不能用 MySQL 专有的 FIND_IN_SET：SQLite 和 PostgreSQL 都没有这个函数。
+		// 改成「两端补逗号的 LIKE」这一等价的纯字符串匹配，三种库语义一致，以后接别的库也不用再加分支：
+		//   send_user_ids = '123'        -> 只发给一个人
+		//   send_user_ids LIKE '123,%'   -> 排在首位
+		//   send_user_ids LIKE '%,123'   -> 排在末位
+		//   send_user_ids LIKE '%,123,%' -> 排在中间
+		// 代价同样用不上索引（与 FIND_IN_SET 相同），但查询已被「30 天内 + 最多 100 条」限死；
+		// 若消息量级上来，应改为「消息-接收人」关联表走 EXISTS。
+		// 参数名刻意不写成 @uid：FreeSql 做的是文本替换，@uid 会破坏 @uidEq 之类的长参数名。
+		var uid = userId.ToString();
 		var list = await fsql.Select<TSysMessage>()
 			.Where(m => m.Category == category)
 			// 仅查询30天内消息
 			.Where(m => m.CreateTime >= DateTime.Now.AddDays(-BOX_DAYS))
-			// 全局消息 或 当前用户在接收人范围内（FIND_IN_SET 对应 MySQL 的 FIND_IN_SET）
-			.Where("send_user_ids = @globalUserIds OR FIND_IN_SET(@uid, send_user_ids)",
-				new { globalUserIds = GLOBAL_USER_IDS, uid = userId })
+			// 全局消息，或当前用户出现在接收人串的首位 / 末位 / 中间
+			.Where("send_user_ids = @globalIds OR send_user_ids = @uidEq"
+			       + " OR send_user_ids LIKE @uidFirst OR send_user_ids LIKE @uidLast OR send_user_ids LIKE @uidMiddle",
+				new
+				{
+					globalIds = GLOBAL_USER_IDS,
+					uidEq = uid,
+					uidFirst = uid + ",%",
+					uidLast = "%," + uid,
+					uidMiddle = "%," + uid + ",%",
+				})
 			.OrderByDescending(m => m.CreateTime)
 			.OrderByDescending(m => m.MessageId)
 			// 分页查询（只查第一页，最多100条）

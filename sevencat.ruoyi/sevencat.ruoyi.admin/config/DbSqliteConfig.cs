@@ -19,6 +19,8 @@ public class DbSqliteConfig
 		if (dbfn.IsNullOrWhiteSpace())
 		{
 			var shortfn = cfg.GetValue<string>("db:shortfn");
+			if (shortfn.IsNullOrWhiteSpace())
+				shortfn = "ruoyisharp";
 			//如果长名字没有设置
 			var exedir = AppDomain.CurrentDomain.BaseDirectory;
 			dbfn = Path.Combine(exedir, shortfn + ".db");
