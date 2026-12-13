@@ -206,7 +206,15 @@ public static class AppModule
 		// 静态文件中间件命中后会短路管道，放在它后面的话这些响应就没有 Access-Control-Allow-Origin。
 		app.UseCors("AllowAll");
 
-		// 本地文件存储：把 oss:root 挂到 /upload，上传后返回的 url 由这里直接提供访问
+		// 本地文件存储：把 oss:root 挂到 /upload，上传后返回的 url 由这里直接提供访问。
+		// 这里刻意保留裸的 UseStaticFiles，不要再包 UseWhen，也不要改成 endpoint 路由，原因：
+		// 1) 中间件未命中时本身就是"一次 RequestPath 前缀比较(StartsWithSegments)后 next"，几十纳秒级，
+		//    外面再包 UseWhen 只是把同样的前缀判断提前一遍，命中时还多构造一次分支中间件，只会更慢；
+		//    与下面 www 那段不同：www 的 RequestPath 是 ""（匹配所有路径），且是 UseDefaultFiles+UseStaticFiles
+		//    两个中间件，才需要外层自己判前缀。
+		// 2) 改成 endpoint（MapGet + Results.File）就得自己补齐 Range/206、ETag/Last-Modified/304、HEAD、
+		//    Content-Type 推导、目录穿越防护，而且 endpoint 候选集匹配通常比一次前缀比较更贵。
+		// 3) MapStaticAssets 靠构建期生成的资源清单，只覆盖 wwwroot 这类项目内资源，服务不了运行时上传目录。
 		var ossConfig = app.Services.GetRequiredService<MyOssConfig>();
 		var ossRoot = ossConfig.EffectiveRoot;
 		Directory.CreateDirectory(ossRoot);
@@ -265,12 +273,15 @@ public static class AppModule
 		Log.Info("quartzbox 面板后缀为/quartz");
 		app.MapOpenApi();
 		app.MapScalarApiReference();
-		// // 未知的 /api/** 保持 JSON 404，避免被下面的 SPA 回退吞成 200 HTML
-		// app.MapMethods("/api/{**rest}", ["GET", "POST", "PUT", "DELETE", "PATCH"],
-		// 	() => Results.Json(new { code = 404, msg = "Not Found" }, statusCode: StatusCodes.Status404NotFound));
-		//
-		// // SPA 回退：不存在的“非文件”路径（例如刷新 /system/user）返回首页；
-		// // 带扩展名的路径（缺失的静态资源）仍返回 404，不会被吞成 HTML
-		// app.MapFallbackToFile("{*path:nonfile}", "index.html", wwwOptions);
+		// 未知的 /api/** 保持 JSON 404，避免被下面的 SPA 回退吞成 200 HTML。
+		// 注意必须放在 MapFallbackToFile 之前：nonfile 约束只排除"带扩展名"的路径，/api/xyz 这种没有扩展名
+		// 的路径会满足约束进而被回退命中，返回 index.html（axios 拿到 HTML 文本，报错信息会非常难查）。
+		app.Map("/api/{**rest}", () =>
+			Results.Json(new { code = 404, msg = "Not Found" }, statusCode: StatusCodes.Status404NotFound));
+
+		// SPA 回退：history 模式（前端 createWebHistory）下直接访问或刷新 /system/user 这类"非文件"路径时返回首页，
+		// 否则浏览器拿到的就是 404。带扩展名的路径（缺失的静态资源）不满足 nonfile 约束，仍返回 404，
+		// 不会被吞成 200 的 HTML。hash 模式（quasar 版前端）天然不需要它，走这里也只会命中真实文件。
+		app.MapFallbackToFile("{*path:nonfile}", "index.html", wwwOptions);
 	}
 }

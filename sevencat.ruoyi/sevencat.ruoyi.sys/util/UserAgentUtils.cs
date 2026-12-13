@@ -1,5 +1,5 @@
 using sevencat.common;
-using UAParser;
+using sevencat.ruoyi.sys.util.uaparser;
 
 namespace sevencat.ruoyi.sys.util;
 

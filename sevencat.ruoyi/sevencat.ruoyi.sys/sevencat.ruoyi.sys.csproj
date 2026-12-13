@@ -19,12 +19,15 @@
         <PackageReference Include="NLog" Version="6.2.0"/>
         <PackageReference Include="Sevencat.SharpBoot" Version="0.1.2"/>
         <PackageReference Include="sevencat.common" Version="1.1.0" />
-        <PackageReference Include="UAParser" Version="3.1.47" />
-        <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.7.2"/>
+        <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.10.0" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\sevencat.ruoyi.common\sevencat.ruoyi.common.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="util\uaparser\" />
     </ItemGroup>
 
 </Project>

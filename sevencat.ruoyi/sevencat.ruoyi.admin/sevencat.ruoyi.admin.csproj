@@ -26,7 +26,6 @@
     <ItemGroup>
         <PackageReference Include="dotenv.net" Version="4.2.0" />
         <PackageReference Include="FreeRedis" Version="1.5.5" />
-        <PackageReference Include="FreeSql.Extensions.JsonMap.STJ" Version="3.5.305" />
         <PackageReference Include="FreeSql.Provider.MySqlConnector" Version="3.5.312" />
         <PackageReference Include="FreeSql.Provider.Sqlite" Version="3.5.312" />
         <PackageReference Include="FreeSql.Repository" Version="3.5.312" />
@@ -42,7 +41,7 @@
         <PackageReference Include="Sevencat.SharpBoot.DryIoc.Host" Version="0.1.2" />
         <PackageReference Include="sevencat.common" Version="1.1.0" />
         <!-- 验证码实现见 sevencat.ruoyi.common（Sevencat.Captcha + ImageFacade 后端），此处靠项目引用传递 -->
-        <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.7.2" />
+        <PackageReference Include="ZiggyCreatures.FusionCache" Version="2.10.0" />
     </ItemGroup>
 
     <ItemGroup>

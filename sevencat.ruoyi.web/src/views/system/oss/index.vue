@@ -107,15 +107,6 @@
 						>
 							预览开关 : {{ previewListResource ? '禁用' : '启用' }}
 						</el-button>
-						<el-button
-							v-hasPermi="['system:ossConfig:list']"
-							type="info"
-							plain
-							icon="Operation"
-							@click="handleOssConfig"
-						>
-							配置管理
-						</el-button>
 						<right-toolbar
 							v-model:show-search="showSearch"
 							:search="false"
@@ -213,7 +204,6 @@
 </template>
 
 <script setup name="Oss" lang="ts">
-import { useRouter } from 'vue-router';
 import { getConfigKey, updateConfigByKey } from '@/api/system/config';
 import { listOss, delOss } from '@/api/system/oss';
 import { OssForm, OssQuery, OssVO } from '@/api/system/oss/types';
@@ -227,8 +217,6 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import download from '@/plugins/download';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/ruoyi';
-
-const router = useRouter();
 
 const ossList = ref<OssVO[]>([]);
 const showTable = ref(true);
@@ -370,10 +358,6 @@ const handleOrderChange = (prop: string, order: string) => {
 	queryParams.value.isAsc = isAscArr.join(',');
 	getList();
 };
-/** 任务日志列表查询 */
-const handleOssConfig = () => {
-	router.push('/system/oss-config/index');
-};
 /** 文件按钮操作 */
 const handleFile = () => {
 	type.value = 0;
@@ -391,7 +375,7 @@ const submitForm = () => {
 };
 /** 下载按钮操作 */
 const handleDownload = (row: Partial<OssVO>) => {
-	download.oss(row.ossId);
+	download.oss(row);
 };
 /** 预览开关按钮  */
 const handlePreviewListResource = async (preview: boolean) => {

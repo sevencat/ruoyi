@@ -84,7 +84,7 @@
 												label="操作"
 											>
 												<template #default="tool">
-													<el-button type="text" @click="handleDownload(tool.row.ossId)">
+													<el-button type="text" @click="handleDownload(tool.row)">
 														下载
 													</el-button>
 												</template>
@@ -102,6 +102,7 @@
 </template>
 <script setup lang="ts">
 import { listByIds } from '@/api/system/oss';
+import type { OssVO } from '@/api/system/oss/types';
 import { flowHisTaskList } from '@/api/workflow/instance';
 import FlowChart from '@/components/Process/flowChart.vue';
 import UserNameDisplay from '@/components/Process/UserNameDisplay.vue';
@@ -151,8 +152,8 @@ const getIds = async (ids: string | number) => {
 };
 
 /** 下载按钮操作 */
-const handleDownload = (ossId: string) => {
-	download.oss(ossId);
+const handleDownload = (row: Partial<OssVO>) => {
+	download.oss(row);
 };
 
 /**
